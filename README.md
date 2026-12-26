@@ -21,7 +21,9 @@ UE5 资产位于 `Content/MutualNoYield`，编辑器脚本位于 `Scripts`。当
 
 已经用 `UnrealEditor-Cmd.exe -game` 验证 `Lvl_Ring3D` 能进入游戏世界，使用的 GameMode 是模板的 `BP_ThirdPersonGameMode_C`。当前地图是一个平整圆形平台，包含两个 PlayerStart 和两根 `BP_RotatingSweeper`。
 
-隐藏验收可以执行 `powershell -ExecutionPolicy Bypass -File Scripts/ValidateUnrealHeadless.ps1`。脚本会关闭 Zen 自动启动，使用内存 DDC，并检查地图进入 World。
+隐藏验收可以执行 `powershell -ExecutionPolicy Bypass -File Scripts/ValidateUnrealHeadless.ps1`。脚本会关闭 Zen 自动启动，使用内存 DDC，并检查地图进入 World、两个运行时 Pawn 以及双人 Bootstrap 资产。
+
+场景预览图位于 `Media/ArenaPreview.png`。当前画面使用亮青平台、橙色低扫把、紫色高扫把和紫色外沿，便于区分障碍高度。
 
 要查看 UE5 画面时，打开项目后直接运行默认地图即可。当前项目没有提交打包文件，运行需要本机 UE5.9。
 

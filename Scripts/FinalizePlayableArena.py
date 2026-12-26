@@ -57,6 +57,13 @@ def main():
         (9.6, 9.6, 0.28),
         "/Game/MutualNoYield/Materials/M_RingTeal",
     )
+    ensure_mesh_actor(
+        "ArenaRim",
+        "/Engine/BasicShapes/Cylinder.Cylinder",
+        (0, 0, 12),
+        (10.45, 10.45, 0.18),
+        "/Game/MutualNoYield/Materials/M_RimPurple",
+    )
 
     # The previous starts were at +/-420 cm while the platform edge was only
     # about +/-360 cm. Both pawns therefore spawned outside the floor and fell
@@ -94,6 +101,10 @@ def main():
                 component.set_editor_property("relative_scale3d", unreal.Vector(10.0, 0.14, 0.14))
                 component.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS)
                 component.set_collision_profile_name("BlockAll")
+                if sweeper == high:
+                    purple = unreal.load_asset("/Game/MutualNoYield/Materials/M_RimPurple")
+                    if purple:
+                        component.set_material(0, purple)
 
     level_editor.save_current_level()
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(False, True)

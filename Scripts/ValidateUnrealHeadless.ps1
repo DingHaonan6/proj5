@@ -12,7 +12,6 @@ $projectFile = Join-Path $projectRoot "MutualNoYield.uproject"
 $editorCmd = Join-Path $UnrealRoot "Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 $logPath = Join-Path $projectRoot "Saved\Logs\HeadlessAcceptance.log"
 $bootstrapAsset = Join-Path $projectRoot "Content\MutualNoYield\Blueprints\BP_PlayerBootstrap.uasset"
-$execArgument = "-ExecCmds=quit"
 
 if (-not (Test-Path -LiteralPath $projectFile)) {
     throw "Project file not found: $projectFile"
@@ -31,7 +30,8 @@ $arguments = @(
     "-nosplash",
     "-NoSound",
     "-Multiprocess",
-    $execArgument,
+    '-ExecCmds="getall Pawn"',
+    "-ExecCmds=quit",
     "-ini:Engine:[Zen]:AutoLaunch=false",
     "-DDC=InstalledNoZenLocalFallback",
     "-DDC-ForceMemoryCache",
@@ -82,6 +82,13 @@ if ($log -match "Fatal error:|Critical error:") {
 
 Write-Output "[VALIDATION][PASS] UE headless map load"
 Write-Output "[VALIDATION][PASS] Zen AutoLaunch disabled for validation"
+
+$pawnMatches = [regex]::Matches($log, "PersistentLevel\.BP_ThirdPersonCharacter_C_\d+")
+$pawnNames = @($pawnMatches.Value | Sort-Object -Unique)
+if ($pawnNames.Count -lt 2) {
+    throw "Expected two runtime Pawns, found $($pawnNames.Count)"
+}
+Write-Output "[VALIDATION][PASS] Runtime Pawn count >= 2 ($($pawnNames -join ', '))"
 
 if (-not (Test-Path -LiteralPath $bootstrapAsset)) {
     throw "PlayerBootstrap asset not found: $bootstrapAsset"
