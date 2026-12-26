@@ -7,7 +7,7 @@
 - 默认地图是 `Lvl_Ring3D`
 - 第一版采用单个平整圆形平台，优先验证移动、跳跃和扫把对抗
 - 内侧有紫色安全边缘和深色落下区域
-- 场景包含高位、低位两根旋转扫把蓝图实例
+- 场景包含低位、中位、高位三根旋转扫把蓝图实例
 - UE5 版本正在接入双人回合逻辑和自动化验收，未通过验收前不会作为最终展示版本
 - 地图已加入 `PlayerBootstrap`，在 BeginPlay 时创建第二个本地玩家
 - 地图视觉已经用 `Scripts/ApplyArenaVisuals.py` 固化，运行地图和 `Media/ArenaPreview.png` 使用同一套灯光与材质
@@ -26,7 +26,7 @@ powershell -ExecutionPolicy Bypass -File Scripts/ValidateBrowser.ps1
 
 ## UE5 运行验证
 
-已经用 `UnrealEditor-Cmd.exe -game` 验证 `Lvl_Ring3D` 能进入游戏世界，使用的 GameMode 是模板的 `BP_ThirdPersonGameMode_C`。当前地图是一个平整圆形平台，包含两个 PlayerStart 和两根 `BP_RotatingSweeper`。
+已经用 `UnrealEditor-Cmd.exe -game` 验证 `Lvl_Ring3D` 能进入游戏世界，使用的 GameMode 是模板的 `BP_ThirdPersonGameMode_C`。当前地图是一个平整圆形平台，包含两个 PlayerStart 和三根 `BP_RotatingSweeper`。
 
 隐藏验收可以执行 `powershell -ExecutionPolicy Bypass -File Scripts/ValidateUnrealHeadless.ps1`。脚本会关闭 Zen 自动启动，使用内存 DDC，并检查地图进入 World、两个运行时 Pawn 以及双人 Bootstrap 资产。
 

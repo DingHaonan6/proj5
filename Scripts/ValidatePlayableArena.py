@@ -46,7 +46,7 @@ def main():
         if location.z < 100.0 or location.z > 220.0:
             fail("{} has an unsafe spawn height: {}".format(label, location.z))
 
-    for label in ["Sweeper_Low_Instance", "Sweeper_High_Instance"]:
+    for label in ["Sweeper_Low_Instance", "Sweeper_Mid_Instance", "Sweeper_High_Instance"]:
         sweeper = find_label(label)
         if not sweeper:
             fail(label + " is missing")
