@@ -21,13 +21,21 @@ def main():
         log("Could not load " + MAP_PATH)
         return
 
-    if not find_label("PlayerStart_Ring_P2"):
-        player_start = unreal.EditorLevelLibrary.spawn_actor_from_class(
-            unreal.PlayerStart,
-            unreal.Vector(0, 650, 235),
-            unreal.Rotator(0, 180, 0),
-        )
-        player_start.set_actor_label("PlayerStart_Ring_P2")
+    for label, location, yaw in [
+        ("PlayerStart_Ring", (-200, -200, 150), 45),
+        ("PlayerStart_Ring_P2", (200, 200, 150), 225),
+    ]:
+        player_start = find_label(label)
+        if not player_start:
+            player_start = unreal.EditorLevelLibrary.spawn_actor_from_class(
+                unreal.PlayerStart,
+                unreal.Vector(*location),
+                unreal.Rotator(0, yaw, 0),
+            )
+            player_start.set_actor_label(label)
+        else:
+            player_start.set_actor_location(unreal.Vector(*location), False, True)
+            player_start.set_actor_rotation(unreal.Rotator(0, yaw, 0), False)
 
     level_editor.save_current_level()
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(False, True)

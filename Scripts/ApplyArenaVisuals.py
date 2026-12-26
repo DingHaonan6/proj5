@@ -16,6 +16,8 @@ def get_actor(label):
 def make_lit_material(name, color):
     path = MATERIAL_DIR + "/" + name
     material = unreal.load_asset(path)
+    if material:
+        return material
     if not material:
         tools = unreal.AssetToolsHelpers.get_asset_tools()
         material = tools.create_asset(name, MATERIAL_DIR, unreal.Material, unreal.MaterialFactoryNew())
@@ -52,6 +54,8 @@ def make_lit_material(name, color):
 def make_emissive_material(name, color):
     path = MATERIAL_DIR + "/" + name
     material = unreal.load_asset(path)
+    if material:
+        return material
     if not material:
         tools = unreal.AssetToolsHelpers.get_asset_tools()
         material = tools.create_asset(name, MATERIAL_DIR, unreal.Material, unreal.MaterialFactoryNew())
@@ -76,7 +80,8 @@ def assign(label, material, cast_shadow=True):
         return
     component = actor.get_component_by_class(unreal.StaticMeshComponent)
     if component:
-        component.set_material(0, material)
+        if not component.get_material(0):
+            component.set_material(0, material)
         component.set_editor_property("cast_shadow", cast_shadow)
 
 
@@ -95,7 +100,8 @@ def ensure_mesh(label, mesh_path, location, scale, material):
     component.set_editor_property("cast_shadow", True)
     component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     component.set_collision_profile_name("NoCollision")
-    component.set_material(0, material)
+    if not component.get_material(0):
+        component.set_material(0, material)
     return actor
 
 
@@ -114,7 +120,8 @@ def ensure_backdrop(material):
     component.set_editor_property("cast_shadow", False)
     component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     component.set_collision_profile_name("NoCollision")
-    component.set_material(0, material)
+    if not component.get_material(0):
+        component.set_material(0, material)
 
 
 def ensure_light(label, light_class, location, rotation, intensity, cast_shadows, color=None):
@@ -152,10 +159,26 @@ assign("ArenaPlatform", cyan)
 assign("ArenaPlatform_Collider", edge)
 assign("ArenaRim", purple)
 assign("Sweeper_Low_Instance", orange)
+assign("Sweeper_Mid_Instance", yellow)
 assign("Sweeper_High_Instance", purple)
+for sweeper_label in ["Sweeper_Low_Instance", "Sweeper_Mid_Instance", "Sweeper_High_Instance"]:
+    sweeper = get_actor(sweeper_label)
+    if sweeper:
+        sweeper_component = sweeper.get_component_by_class(unreal.StaticMeshComponent)
+        if sweeper_component:
+            sweeper_component.set_editor_property("relative_location", unreal.Vector(0, 0, 0))
+            sweeper_component.set_editor_property("relative_scale3d", unreal.Vector(8.8, 0.14, 0.14))
 ensure_mesh("ArenaOuterBase", "/Engine/BasicShapes/Cylinder.Cylinder", (0, 0, 8), (11.6, 11.6, 0.14), purple)
-ensure_mesh("ArenaStartPad_P1", "/Engine/BasicShapes/Cylinder.Cylinder", (0, -190, 72), (1.9, 1.9, 0.10), red)
-ensure_mesh("ArenaStartPad_P2", "/Engine/BasicShapes/Cylinder.Cylinder", (0, 190, 72), (1.9, 1.9, 0.10), blue)
+ensure_mesh("ArenaStartPad_P1", "/Engine/BasicShapes/Cylinder.Cylinder", (-200, -200, 72), (1.9, 1.9, 0.10), red)
+ensure_mesh("ArenaStartPad_P2", "/Engine/BasicShapes/Cylinder.Cylinder", (200, 200, 72), (1.9, 1.9, 0.10), blue)
+for start_label, start_location, start_yaw in [
+    ("PlayerStart_Ring", (-200, -200, 150), 45),
+    ("PlayerStart_Ring_P2", (200, 200, 150), 225),
+]:
+    start = get_actor(start_label)
+    if start:
+        start.set_actor_location(unreal.Vector(*start_location), False, True)
+        start.set_actor_rotation(unreal.Rotator(0, start_yaw, 0), False)
 protected = {
     "ArenaPlatform",
     "ArenaPlatform_Collider",
@@ -164,6 +187,7 @@ protected = {
     "ArenaStartPad_P1",
     "ArenaStartPad_P2",
     "Sweeper_Low_Instance",
+    "Sweeper_Mid_Instance",
     "Sweeper_High_Instance",
     "ArenaBackdrop",
 }
@@ -172,13 +196,14 @@ for actor in unreal.EditorLevelLibrary.get_all_level_actors():
         continue
     component = actor.get_component_by_class(unreal.StaticMeshComponent)
     if component:
-        component.set_material(0, yellow)
+        if not component.get_material(0):
+            component.set_material(0, yellow)
         component.set_editor_property("cast_shadow", True)
 
 ensure_backdrop(navy)
-ensure_light("Arena_Fill", unreal.PointLight, (0, -500, 1000), (0, 0, 0), 420.0, False, (180, 220, 255, 255))
-ensure_light("Arena_Fill_Directional", unreal.DirectionalLight, (0, -400, 900), (-55, -35, 0), 1.2, False, (180, 220, 255, 255))
-ensure_light("Arena_RimLight", unreal.PointLight, (0, -850, 520), (0, 0, 0), 320.0, False, (120, 190, 255, 255))
+ensure_light("Arena_Fill", unreal.PointLight, (0, -500, 1000), (0, 0, 0), 260.0, False, (255, 255, 255, 255))
+ensure_light("Arena_Fill_Directional", unreal.DirectionalLight, (0, -400, 900), (-55, -35, 0), 0.85, False, (255, 255, 255, 255))
+ensure_light("Arena_RimLight", unreal.PointLight, (0, -850, 520), (0, 0, 0), 260.0, False, (255, 255, 255, 255))
 
 for actor in list(unreal.EditorLevelLibrary.get_all_level_actors()):
     if actor.get_actor_label().startswith("OuterAccent_"):
@@ -200,6 +225,7 @@ for actor in unreal.EditorLevelLibrary.get_all_level_actors():
         component = actor.get_component_by_class(unreal.DirectionalLightComponent)
         if component:
             component.set_editor_property("intensity", 1.0)
+            component.set_editor_property("light_color", unreal.Color(255, 255, 255, 255))
             component.set_editor_property("cast_shadows", True)
     elif label == "Arena_Sky":
         component = actor.get_component_by_class(unreal.SkyLightComponent)
@@ -207,8 +233,12 @@ for actor in unreal.EditorLevelLibrary.get_all_level_actors():
             component.set_editor_property("intensity", 1.5)
     elif label == "Arena_PostProcess":
         try:
+            actor.set_editor_property("unbound", False)
             settings = actor.get_editor_property("settings")
+            settings.set_editor_property("override_auto_exposure_method", False)
             settings.set_editor_property("auto_exposure_method", unreal.AutoExposureMethod.AEM_HISTOGRAM)
+            settings.set_editor_property("override_auto_exposure_bias", False)
+            settings.set_editor_property("override_color_saturation", False)
             settings.set_editor_property("exposure_compensation", 0.5)
             settings.set_editor_property("ambient_occlusion_intensity", 1.3)
             settings.set_editor_property("ambient_occlusion_radius", 180.0)

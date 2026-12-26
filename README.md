@@ -8,9 +8,10 @@
 - 第一版采用单个平整圆形平台，优先验证移动、跳跃和扫把对抗
 - 内侧有紫色安全边缘和深色落下区域
 - 场景包含低位、中位、高位三根旋转扫把蓝图实例
-- UE5 版本正在接入双人回合逻辑和自动化验收，未通过验收前不会作为最终展示版本
+- UE5 版本当前是一关可运行场景切片，浏览器版承担完整的本地双人回合原型
 - 地图已加入 `PlayerBootstrap`，在 BeginPlay 时创建第二个本地玩家
-- 地图视觉已经用 `Scripts/ApplyArenaVisuals.py` 固化，运行地图和 `Media/ArenaPreview.png` 使用同一套灯光与材质
+- 地图视觉资产已经保存到 `Lvl_Ring3D`，`Scripts/ApplyArenaVisuals.py` 只作为显式的场景修改工具，不在验收截图阶段重复改材质
+- 出生点会固定在对角安全区，装饰物和出生台保持 `NoCollision`，扫把包围体会避开出生区
 
 UE5 资产位于 `Content/MutualNoYield`，编辑器脚本位于 `Scripts`。当前地图可用 `Scripts/SimplifyArena.py` 重建为最小可玩平台。
 
@@ -28,9 +29,11 @@ powershell -ExecutionPolicy Bypass -File Scripts/ValidateBrowser.ps1
 
 已经用 `UnrealEditor-Cmd.exe -game` 验证 `Lvl_Ring3D` 能进入游戏世界，使用的 GameMode 是模板的 `BP_ThirdPersonGameMode_C`。当前地图是一个平整圆形平台，包含两个 PlayerStart 和三根 `BP_RotatingSweeper`。
 
-隐藏验收可以执行 `powershell -ExecutionPolicy Bypass -File Scripts/ValidateUnrealHeadless.ps1`。脚本会关闭 Zen 自动启动，使用内存 DDC，并检查地图进入 World、两个运行时 Pawn 以及双人 Bootstrap 资产。
+隐藏验收可以执行 `powershell -ExecutionPolicy Bypass -File Scripts/ValidateUnrealHeadless.ps1`。脚本会关闭 Zen 自动启动，使用受控 DDC 参数，并检查地图进入 World、两个运行时 Pawn 以及双人 Bootstrap 资产。
 
-场景预览图位于 `Media/ArenaPreview.png`。当前画面使用亮青平台、橙色低扫把、紫色高扫把和紫色外沿，便于区分障碍高度。
+完整检查可以执行 `powershell -ExecutionPolicy Bypass -File Scripts/Dev.ps1 -Task demo -TimeoutSeconds 240`。它会先验收已保存的视觉状态和出生点，再运行浏览器与 UE 无界面检查。
+
+场景预览图位于 `Media/ArenaPreview.png`。当前画面包含三根不同高度的旋转扫把、红蓝出生标记、黄色外圈装饰和保存的灯光背景。
 
 要查看 UE5 画面时，打开项目后直接运行默认地图即可。当前项目没有提交打包文件，运行需要本机 UE5.9。
 

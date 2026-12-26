@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("status", "serve", "browser", "ue", "visual", "demo", "check")]
+    [ValidateSet("status", "serve", "browser", "ue", "prepare", "materials", "unlit", "geometry", "apply", "visual", "capture", "demo", "check")]
     [string]$Task = "status",
     [int]$TimeoutSeconds = 120
 )
@@ -10,6 +10,8 @@ $browserValidator = Join-Path $PSScriptRoot "ValidateBrowser.ps1"
 $unrealValidator = Join-Path $PSScriptRoot "ValidateUnrealHeadless.ps1"
 $visualValidator = Join-Path $PSScriptRoot "ValidateVisualState.py"
 $previewAlphaValidator = Join-Path $PSScriptRoot "ValidatePreviewAlpha.ps1"
+$previewColorValidator = Join-Path $PSScriptRoot "ValidatePreviewColor.ps1"
+$playableArenaValidator = Join-Path $PSScriptRoot "ValidatePlayableArena.py"
 
 function Invoke-UnrealPythonScript {
     param([string]$ScriptPath, [string]$LogName, [string]$SuccessMarker)
@@ -25,8 +27,8 @@ function Invoke-UnrealPythonScript {
     Remove-Item -LiteralPath $logPath -Force -ErrorAction SilentlyContinue
     & $editor (Join-Path $projectRoot "MutualNoYield.uproject") `
         "-unattended" "-nop4" "-nosplash" "-NoSound" "-Multiprocess" `
-        "-ini:Engine:[Zen]:AutoLaunch=false" "-DDC=InstalledNoZenLocalFallback" `
-        "-DDC-ForceMemoryCache" "-ExecutePythonScript=$ScriptPath" "-ExecCmds=quit" `
+        "-ini:Engine:[Zen]:AutoLaunch=false" "-DDC=InstalledNoZenLocalFallback" "-DDC-ForceMemoryCache" `
+        "-ExecutePythonScript=$ScriptPath" "-ExecCmds=quit" `
         "-abslog=$logPath"
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline) {
@@ -79,12 +81,64 @@ try {
             break
         }
 
-        "visual" {
+        "prepare" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "FinalizePlayableArena.py") "DevFinalizePlayableArena.log" "[MutualNoYield] Final playable arena geometry installed"
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "InstallThirdSweeper.py") "DevInstallThirdSweeper.log" "[MutualNoYield][SWEEPERS] mid sweeper installed"
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "AddArenaSignage.py") "DevAddArenaSignage.log" "[SIGNAGE] done"
+            Write-Output "[DEV][PASS] prepared saved arena"
+            break
+        }
+
+        "materials" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "AssignArenaMaterials.py") "DevAssignArenaMaterials.log" "[MutualNoYield][MATERIALS] preview materials assigned"
+            Write-Output "[DEV][PASS] assigned preview materials"
+            break
+        }
+
+        "unlit" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "CreateArenaUnlitMaterials.py") "DevCreateArenaUnlitMaterials.log" "[MutualNoYield][UNLIT] stable color materials assigned"
+            Write-Output "[DEV][PASS] assigned stable color materials"
+            break
+        }
+
+        "geometry" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "SetSweeperGeometry.py") "DevSetSweeperGeometry.log" "[MutualNoYield][GEOMETRY] sweepers centered and contained"
+            Write-Output "[DEV][PASS] centered sweeper geometry"
+            break
+        }
+
+        "apply" {
             Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "ApplyArenaVisuals.py") "DevApplyArenaVisuals.log" "[MutualNoYield][VISUALS] arena materials, lights, and backdrop saved"
+            Write-Output "[DEV][PASS] applied saved arena visuals"
+            break
+        }
+
+        "visual" {
             Invoke-UnrealPythonScript $visualValidator "DevValidateVisualState.log" "[MutualNoYield][VISUAL][PASS]"
+            Invoke-UnrealPythonScript $playableArenaValidator "DevValidatePlayableArena.log" "[MutualNoYield][VALIDATION][PASS] platform, spawns and sweepers are inside the playable arena"
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "CaptureArenaPreview.py") "DevCaptureArenaPreviewWarmup.log" "[MutualNoYield][CAPTURE] exported"
             Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "CaptureArenaPreview.py") "DevCaptureArenaPreview.log" "[MutualNoYield][CAPTURE] exported"
             Copy-Item (Join-Path $projectRoot "Saved\ArenaPreview.png") (Join-Path $projectRoot "Media\ArenaPreview.png") -Force
             & $previewAlphaValidator
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
+            & $previewColorValidator
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
+            break
+        }
+
+        "capture" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "CaptureArenaPreview.py") "DevCaptureArenaPreviewWarmup.log" "[MutualNoYield][CAPTURE] exported"
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "CaptureArenaPreview.py") "DevCaptureArenaPreview.log" "[MutualNoYield][CAPTURE] exported"
+            Copy-Item (Join-Path $projectRoot "Saved\ArenaPreview.png") (Join-Path $projectRoot "Media\ArenaPreview.png") -Force
+            & $previewAlphaValidator
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
+            & $previewColorValidator
             if ($LASTEXITCODE -ne 0) {
                 exit $LASTEXITCODE
             }

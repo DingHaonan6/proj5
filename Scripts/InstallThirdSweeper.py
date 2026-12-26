@@ -35,7 +35,7 @@ def main():
     component = actor.get_component_by_class(unreal.StaticMeshComponent)
     if component:
         component.set_editor_property("relative_location", unreal.Vector(0, 0, 0))
-        component.set_editor_property("relative_scale3d", unreal.Vector(10.0, 0.14, 0.14))
+        component.set_editor_property("relative_scale3d", unreal.Vector(8.8, 0.14, 0.14))
         component.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS)
         component.set_collision_profile_name("BlockAll")
         material = unreal.load_asset("/Game/MutualNoYield/Materials/M_PreviewReadableYellow")

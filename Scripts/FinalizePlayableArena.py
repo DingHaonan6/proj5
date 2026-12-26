@@ -68,20 +68,20 @@ def main():
     # The previous starts were at +/-420 cm while the platform edge was only
     # about +/-360 cm. Both pawns therefore spawned outside the floor and fell
     # forever. Put them well inside the 1000 cm diameter platform.
-    for label, y, yaw in [
-        ("PlayerStart_Ring", -220, 0),
-        ("PlayerStart_Ring_P2", 220, 180),
+    for label, x, y, yaw in [
+        ("PlayerStart_Ring", -200, -200, 45),
+        ("PlayerStart_Ring_P2", 200, 200, 225),
     ]:
         start = find_label(label)
         if not start:
             start = unreal.EditorLevelLibrary.spawn_actor_from_class(
                 unreal.PlayerStart,
-                unreal.Vector(0, y, 150),
+                unreal.Vector(x, y, 150),
                 unreal.Rotator(0, yaw, 0),
             )
             start.set_actor_label(label)
         else:
-            start.set_actor_location(unreal.Vector(0, y, 150), False, True)
+            start.set_actor_location(unreal.Vector(x, y, 150), False, True)
             start.set_actor_rotation(unreal.Rotator(0, yaw, 0), False)
 
     # Keep the sweepers above the floor so they remain a later gameplay layer,
@@ -98,7 +98,7 @@ def main():
                 # outside the new 500 cm radius platform. Center it and span
                 # the full arena so rotation can reach both players.
                 component.set_editor_property("relative_location", unreal.Vector(0, 0, 0))
-                component.set_editor_property("relative_scale3d", unreal.Vector(10.0, 0.14, 0.14))
+                component.set_editor_property("relative_scale3d", unreal.Vector(8.8, 0.14, 0.14))
                 component.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS)
                 component.set_collision_profile_name("BlockAll")
                 if sweeper == high:

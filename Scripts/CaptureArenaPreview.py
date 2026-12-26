@@ -1,3 +1,4 @@
+import time
 import unreal
 
 
@@ -58,6 +59,15 @@ for actor in actors:
     label = actor.get_actor_label()
     if "PlayerStart" in label or "Sweeper" in label or "Platform" in label or "Collider" in label:
         unreal.log("[MutualNoYield][CAPTURE] actor=" + label + " loc=" + str(actor.get_actor_location()))
+    mesh_component = actor.get_component_by_class(unreal.StaticMeshComponent)
+    if mesh_component and label in {"ArenaPlatform", "ArenaPlatform_Collider", "ArenaBackdrop", "ArenaRim", "ArenaOuterBase", "Sweeper_Low_Instance", "Sweeper_Mid_Instance", "Sweeper_High_Instance"}:
+        unreal.log("[MutualNoYield][CAPTURE] material=" + label + " path=" + str(mesh_component.get_material(0)))
+    if label in {"Arena_Sun", "Arena_Fill", "Arena_Fill_Directional", "Arena_RimLight", "Arena_Sky"}:
+        light_component = actor.get_component_by_class(unreal.LightComponent)
+        if light_component:
+            unreal.log("[MutualNoYield][CAPTURE] light=" + label + " intensity=" + str(light_component.get_editor_property("intensity")) + " color=" + str(light_component.get_editor_property("light_color")))
+    if label == "Arena_PostProcess":
+        unreal.log("[MutualNoYield][CAPTURE] postprocess=" + str(actor.get_editor_property("settings")))
 
 for required_label in [
     "ArenaPlatform",
@@ -67,11 +77,14 @@ for required_label in [
     "ArenaStartPad_P2",
     "ArenaRim",
     "Sweeper_Low_Instance",
+    "Sweeper_Mid_Instance",
     "Sweeper_High_Instance",
     "ArenaBackdrop",
     "Arena_Fill",
     "Arena_Fill_Directional",
     "Arena_RimLight",
+    "ArenaSign_Title",
+    "ArenaSign_Rules",
 ]:
     if not find_actor(required_label):
         fail("saved visual state is missing " + required_label)
@@ -85,10 +98,26 @@ render_target = unreal.RenderingLibrary.create_render_target2d(
 if not render_target:
     fail("could not create render target")
 
-red_material = load_material("/Game/MutualNoYield/Materials/M_PlayerReadableRed")
-blue_material = load_material("/Game/MutualNoYield/Materials/M_PlayerReadableBlue")
-spawn_preview_bean("Preview_P1_Red", (-140, -190, 150), red_material)
-spawn_preview_bean("Preview_P2_Blue", (140, 190, 150), blue_material)
+red_material = load_material("/Game/MutualNoYield/Materials/M_ArenaUnlitRed")
+blue_material = load_material("/Game/MutualNoYield/Materials/M_ArenaUnlitBlue")
+for material_path in [
+    "/Game/MutualNoYield/Materials/M_ArenaUnlitBlue",
+    "/Game/MutualNoYield/Materials/M_ArenaUnlitCyan",
+    "/Game/MutualNoYield/Materials/M_ArenaUnlitEdge",
+    "/Game/MutualNoYield/Materials/M_ArenaUnlitNavy",
+    "/Game/MutualNoYield/Materials/M_ArenaUnlitOrange",
+    "/Game/MutualNoYield/Materials/M_ArenaUnlitPurple",
+    "/Game/MutualNoYield/Materials/M_ArenaUnlitRed",
+    "/Game/MutualNoYield/Materials/M_ArenaUnlitYellow",
+]:
+    material = load_material(material_path)
+    try:
+        unreal.MaterialEditingLibrary.recompile_material(material)
+    except Exception as error:
+        unreal.log_warning("[MutualNoYield][CAPTURE] material recompile deferred: " + str(error))
+time.sleep(2.0)
+spawn_preview_bean("Preview_P1_Red", (-200, -200, 150), red_material)
+spawn_preview_bean("Preview_P2_Blue", (200, 200, 150), blue_material)
 
 capture_class = unreal.SceneCapture2D
 capture = unreal.EditorLevelLibrary.spawn_actor_from_class(
@@ -112,6 +141,8 @@ try:
     component.capture_source = unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR
 except Exception as error:
     unreal.log_warning("[MutualNoYield][CAPTURE] final color capture fallback: " + str(error))
+component.capture_scene()
+time.sleep(0.75)
 component.capture_scene()
 
 unreal.RenderingLibrary.export_render_target(world, render_target, OUTPUT_DIR, OUTPUT_NAME)

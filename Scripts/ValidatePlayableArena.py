@@ -57,7 +57,7 @@ def main():
         relative_scale = component.get_editor_property("relative_scale3d")
         if abs(relative_location.x) > 1.0 or abs(relative_location.y) > 1.0:
             fail(label + " bar is offset outside the arena")
-        if relative_scale.x < 9.0:
+        if relative_scale.x < 8.0:
             fail(label + " bar is too short")
 
     unreal.log("[MutualNoYield][VALIDATION][PASS] platform, spawns and sweepers are inside the playable arena")

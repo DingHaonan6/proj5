@@ -36,20 +36,24 @@ required = [
     "Arena_Fill",
     "Arena_Fill_Directional",
     "Arena_RimLight",
+    "Sweeper_Mid_Instance",
+    "ArenaSign_Title",
+    "ArenaSign_Rules",
 ]
 for label in required:
     if not find_actor(label):
         fail("missing saved visual actor " + label)
 
 for label, expected_material in [
-    ("ArenaPlatform", "M_PreviewReadableCyan"),
-    ("ArenaPlatform_Collider", "M_PreviewReadableEdge"),
-    ("ArenaOuterBase", "M_PreviewReadablePurple"),
-    ("ArenaStartPad_P1", "M_PlayerReadableRed"),
-    ("ArenaStartPad_P2", "M_PlayerReadableBlue"),
-    ("ArenaRim", "M_PreviewReadablePurple"),
-    ("Sweeper_Low_Instance", "M_PreviewReadableOrange"),
-    ("Sweeper_High_Instance", "M_PreviewReadablePurple"),
+    ("ArenaPlatform", "M_ArenaUnlitCyan"),
+    ("ArenaPlatform_Collider", "M_ArenaUnlitEdge"),
+    ("ArenaOuterBase", "M_ArenaUnlitPurple"),
+    ("ArenaStartPad_P1", "M_ArenaUnlitRed"),
+    ("ArenaStartPad_P2", "M_ArenaUnlitBlue"),
+    ("ArenaRim", "M_ArenaUnlitPurple"),
+    ("Sweeper_Low_Instance", "M_ArenaUnlitOrange"),
+    ("Sweeper_Mid_Instance", "M_ArenaUnlitYellow"),
+    ("Sweeper_High_Instance", "M_ArenaUnlitPurple"),
 ]:
     actor = find_actor(label)
     component = actor.get_component_by_class(unreal.StaticMeshComponent)
@@ -69,21 +73,53 @@ for label in ["PlayerStart_Ring", "PlayerStart_Ring_P2"]:
 decorative_prefixes = ("OuterAccent_", "ArenaBumper_", "ArenaOuterBase", "ArenaStartPad_", "ArenaBackdrop")
 for actor in unreal.EditorLevelLibrary.get_all_level_actors():
     label = actor.get_actor_label()
-    if not label.startswith(decorative_prefixes):
-        continue
     component = actor.get_component_by_class(unreal.StaticMeshComponent)
-    if component:
+    if not component:
+        continue
+
+    # Decorative geometry must never enter the gameplay collision channel. This
+    # catches a future asset replacement that silently restores BlockAll.
+    if label.startswith(decorative_prefixes):
         collision = component.get_collision_enabled()
         if collision != unreal.CollisionEnabled.NO_COLLISION:
             fail(label + " must remain NoCollision")
-        if label.startswith("ArenaStartPad_"):
-            continue
-        location = actor.get_actor_location()
-        for start_location in start_locations:
-            distance = math.sqrt(
-                (location.x - start_location.x) ** 2 + (location.y - start_location.y) ** 2
+
+    # Check the actual colliding bounds of every non-floor mesh against both
+    # start envelopes. A center-point check misses long meshes that cross a
+    # spawn point, which is how the old decorative balls caused false starts.
+    if label in {
+        "ArenaPlatform",
+        "ArenaPlatform_Collider",
+        "ArenaRim",
+        "ArenaOuterBase",
+        "ArenaStartPad_P1",
+        "ArenaStartPad_P2",
+        "ArenaBackdrop",
+    }:
+        continue
+    if component.get_collision_enabled() == unreal.CollisionEnabled.NO_COLLISION:
+        continue
+    try:
+        bounds_origin, bounds_extent = actor.get_actor_bounds(True, False)
+    except Exception:
+        bounds_origin = actor.get_actor_location()
+        bounds_extent = unreal.Vector(0.0, 0.0, 0.0)
+    for start_location in start_locations:
+        dx = max(abs(bounds_origin.x - start_location.x) - bounds_extent.x, 0.0)
+        dy = max(abs(bounds_origin.y - start_location.y) - bounds_extent.y, 0.0)
+        horizontal_gap = math.sqrt(dx * dx + dy * dy)
+        vertical_gap = max(abs(bounds_origin.z - start_location.z) - bounds_extent.z, 0.0)
+        if horizontal_gap < 140.0 and vertical_gap < 180.0:
+            fail(
+                label
+                + " collides with a PlayerStart envelope at bounds origin="
+                + str(bounds_origin)
+                + " extent="
+                + str(bounds_extent)
+                + " horizontal_gap="
+                + str(horizontal_gap)
+                + " vertical_gap="
+                + str(vertical_gap)
             )
-            if distance < 140.0 and abs(location.z - start_location.z) < 180.0:
-                fail(label + " overlaps a PlayerStart clearance")
 
 unreal.log("[MutualNoYield][VISUAL][PASS] saved materials, lights, decoration collision, and PlayerStart clearance")
