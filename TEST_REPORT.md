@@ -9,6 +9,7 @@
 - 平台、碰撞体、两个 PlayerStart 和两根扫把通过静态几何检查
 - UE 地图检测报告为 0 个错误、0 个警告
 - `PlayerBootstrap` 蓝图已经安装到地图，BeginPlay 会调用 `GameplayStatics.CreatePlayer`，ControllerId 为 1
+- `BP_PlayerBootstrap.uasset` 静态包含 `ReceiveBeginPlay`、`GameplayStatics`、`CreatePlayer`、`ControllerId` 和 `bSpawnPlayerController` 节点信息
 
 ## 尚未完全确认
 
