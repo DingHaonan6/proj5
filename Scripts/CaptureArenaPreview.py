@@ -35,8 +35,13 @@ def make_lit_material(name, color):
     roughness = unreal.MaterialEditingLibrary.create_material_expression(
         material, unreal.MaterialExpressionConstant, -300, 100
     )
-    roughness.r = 0.68
+    roughness.r = 0.42
     unreal.MaterialEditingLibrary.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    specular = unreal.MaterialEditingLibrary.create_material_expression(
+        material, unreal.MaterialExpressionConstant, -300, 140
+    )
+    specular.r = 0.52
+    unreal.MaterialEditingLibrary.connect_material_property(specular, "", unreal.MaterialProperty.MP_SPECULAR)
     glow = unreal.MaterialEditingLibrary.create_material_expression(
         material, unreal.MaterialExpressionConstant3Vector, -300, 200
     )
@@ -144,14 +149,14 @@ light = find_actor("Arena_Fill_Directional")
 if light:
     light_component = light.get_component_by_class(unreal.DirectionalLightComponent)
     if light_component:
-        light_component.set_editor_property("intensity", 0.85)
+        light_component.set_editor_property("intensity", 1.2)
         light_component.set_editor_property("cast_shadows", False)
 
 fill = find_actor("Arena_Fill")
 if fill:
     fill_component = fill.get_component_by_class(unreal.PointLightComponent)
     if fill_component:
-        fill_component.set_editor_property("intensity", 260.0)
+        fill_component.set_editor_property("intensity", 420.0)
         fill_component.set_editor_property("attenuation_radius", 2600.0)
         fill_component.set_editor_property("cast_shadows", False)
 
@@ -171,8 +176,12 @@ protected_labels = {
     "ArenaPlatform",
     "ArenaPlatform_Collider",
     "ArenaRim",
+    "ArenaOuterBase",
+    "ArenaStartPad_P1",
+    "ArenaStartPad_P2",
     "Sweeper_Low_Instance",
     "Sweeper_High_Instance",
+    "ArenaBackdrop",
 }
 for actor in unreal.EditorLevelLibrary.get_all_level_actors():
     if actor.get_actor_label() in protected_labels:
