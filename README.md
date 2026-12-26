@@ -5,12 +5,13 @@
 当前工程使用 Unreal Engine 5.9，入口文件是 `MutualNoYield.uproject`。
 
 - 默认地图是 `Lvl_Ring3D`
-- 圆环由多段带波浪高度的模块拼成
+- 圆环由 64 段相互重叠的宽平台拼成，形成连续可行走的环面
+- 平台只保留轻微起伏，避免看起来像多米诺骨牌
 - 内侧有紫色安全边缘和深色落下区域
 - 场景包含高位、低位两根旋转扫把蓝图实例
 - 橙色扫把需要跳跃，蓝色扫把需要蹲下，这套规则正在接入 UE5 玩家逻辑
 
-UE5 资产位于 `Content/MutualNoYield`，编辑器脚本位于 `Scripts`。
+UE5 资产位于 `Content/MutualNoYield`，编辑器脚本位于 `Scripts`。如果需要重建连续圆环，可运行 `Scripts/RebuildContinuousRing.py`。
 
 浏览器版仍保留在根目录，可直接打开 `index.html` 预览双人规则原型。
 

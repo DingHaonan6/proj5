@@ -136,34 +136,37 @@ def build_level():
 
     outer_radius = 760.0
     inner_radius = 300.0
-    segment_count = 36
+    mid_radius = (outer_radius + inner_radius) * 0.5
+    deck_width = outer_radius - inner_radius + 56.0
+    segment_count = 64
 
     for index in range(segment_count):
         angle = (math.pi * 2.0 * index) / segment_count
-        wave = math.sin(angle * 3.0 + 0.4) * 82.0
-        radius = outer_radius + wave
-        z = 55.0 + math.sin(angle * 4.0) * 34.0
+        wave = math.sin(angle * 3.0 + 0.4) * 34.0
+        radius = mid_radius + wave
+        z = 62.0 + math.sin(angle * 3.0 + 0.2) * 18.0
         x = math.cos(angle) * radius
         y = math.sin(angle) * radius
         yaw = math.degrees(angle) + 90.0
-        pitch = math.sin(angle * 4.0) * 3.0
+        dz_dangle = 18.0 * 3.0 * math.cos(angle * 3.0 + 0.2)
+        pitch = math.degrees(math.atan2(dz_dangle, mid_radius))
         spawn_mesh(
-            "RingSegment_{:02d}".format(index),
+            "RingDeck_{:02d}".format(index),
             cube,
             (x, y, z),
-            (1.28, 0.70, 0.24),
+            (1.08, deck_width / 100.0, 0.28),
             (pitch, yaw, 0),
             ring_material,
         )
 
-        inner_radius_wave = inner_radius + math.sin(angle * 4.0 + 1.2) * 22.0
-        ix = math.cos(angle) * inner_radius_wave
-        iy = math.sin(angle) * inner_radius_wave
+        inner_edge_radius = radius - deck_width * 0.5 + 20.0
+        ix = math.cos(angle) * inner_edge_radius
+        iy = math.sin(angle) * inner_edge_radius
         spawn_mesh(
-            "InnerRim_{:02d}".format(index),
+            "RingInnerEdge_{:02d}".format(index),
             cube,
-            (ix, iy, z + 6.0),
-            (0.55, 0.18, 0.32),
+            (ix, iy, z + 18.0),
+            (1.08, 0.12, 0.12),
             (pitch, yaw, 0),
             rim_material,
         )
