@@ -31,10 +31,10 @@ proj3 的本地双人小游戏合集原型，当前包含三个回合。
 
 ## 运行
 
-项目没有构建依赖，使用任意静态服务器打开 index.html 即可。推荐在项目目录执行：
+项目没有构建依赖，使用项目自带的 Node 静态服务器即可。推荐在项目目录执行：
 
 ~~~powershell
-py -m http.server 5173
+node Scripts/serve.mjs
 ~~~
 
 然后访问 http://localhost:5173。
