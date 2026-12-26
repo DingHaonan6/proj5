@@ -52,8 +52,8 @@ const app = {
 };
 
 const keyboardMap = [
-  { up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD", dash: "KeyF" },
-  { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", dash: "KeyL" },
+  { up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD", jump: "Space", crouch: "ShiftLeft" },
+  { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", jump: "Numpad0", crouch: "ShiftRight" },
 ];
 
 document.addEventListener("keydown", function (event) {
@@ -212,7 +212,8 @@ function readPlayerInput(playerIndex) {
   const map = keyboardMap[playerIndex];
   let x = (keys.has(map.right) ? 1 : 0) - (keys.has(map.left) ? 1 : 0);
   let y = (keys.has(map.down) ? 1 : 0) - (keys.has(map.up) ? 1 : 0);
-  let dashPressed = justPressedKeys.has(map.dash);
+  let jumpPressed = justPressedKeys.has(map.jump);
+  let crouchHeld = keys.has(map.crouch);
 
   const pad = getPadForPlayer(playerIndex);
   const padX = getAxis(pad, 0);
@@ -221,10 +222,17 @@ function readPlayerInput(playerIndex) {
     x = padX;
     y = padY;
   }
-  dashPressed = dashPressed || getPadButtonJustPressed(pad, 0);
+  jumpPressed = jumpPressed || getPadButtonJustPressed(pad, 0);
+  crouchHeld = crouchHeld || getPadButton(pad, 1);
 
   const direction = normalize(x, y);
-  return { x: direction.x, y: direction.y, dashPressed: dashPressed };
+  return {
+    x: direction.x,
+    y: direction.y,
+    jumpPressed: jumpPressed,
+    crouchHeld: crouchHeld,
+    dashPressed: jumpPressed,
+  };
 }
 
 function anyStartPressed() {
@@ -252,6 +260,9 @@ function makePlayer(index, x, y) {
     vx: 0,
     vy: 0,
     radius: 23,
+    z: 0,
+    vz: 0,
+    crouched: false,
     color: index === 0 ? COLORS.red : COLORS.blue,
     darkColor: index === 0 ? COLORS.redDark : COLORS.blueDark,
     alive: true,
@@ -272,10 +283,13 @@ function createRound(gameId) {
       name: gameNames[gameId],
       duration: 45,
       timeLeft: 45,
-      arena: { cx: cx, cy: cy, radius: 252 },
-      angle: -0.3,
-      barSpeed: 1.15,
-      players: [makePlayer(0, cx - 86, cy + 20), makePlayer(1, cx + 86, cy - 20)],
+      arena: { cx: cx, cy: cy, outerRadius: 254, innerRadius: 108, wobble: 0.1 },
+      speedMultiplier: 1,
+      sweepers: [
+        { angle: -0.3, speed: 1, height: "low", modeTimer: 4.2, length: 1 },
+        { angle: 1.4, speed: -0.72, height: "high", modeTimer: 6.1, length: 0.96 },
+      ],
+      players: [makePlayer(0, cx - 150, cy + 5), makePlayer(1, cx + 150, cy - 5)],
     };
   }
 
@@ -369,7 +383,7 @@ function advanceFromOverlay() {
   }
 }
 
-function updatePlayerMovement(player, input, dt, bounds) {
+function updatePlayerMovement(player, input, dt, bounds, allowVertical) {
   if (!player.alive) {
     return;
   }
@@ -383,7 +397,20 @@ function updatePlayerMovement(player, input, dt, bounds) {
     player.lastDirection = { x: input.x, y: input.y };
   }
 
-  if (input.dashPressed && player.dashCooldown <= 0) {
+  if (allowVertical) {
+    player.crouched = input.crouchHeld && player.z <= 0.08;
+    if (input.jumpPressed && player.z <= 0.02 && !player.crouched) {
+      player.vz = 5.8;
+      player.z = 0.03;
+      player.crouched = false;
+    }
+    player.vz -= 15.5 * dt;
+    player.z += player.vz * dt;
+    if (player.z <= 0) {
+      player.z = 0;
+      player.vz = 0;
+    }
+  } else if (input.dashPressed && player.dashCooldown <= 0) {
     player.dashTimer = 0.16;
     player.dashCooldown = 0.95;
     player.hitFlash = 0.2;
@@ -398,7 +425,25 @@ function updatePlayerMovement(player, input, dt, bounds) {
   player.x += player.vx * dt;
   player.y += player.vy * dt;
 
-  if (bounds.type === "circle") {
+  if (bounds.type === "ring") {
+    const dx = player.x - bounds.cx;
+    const dy = player.y - bounds.cy;
+    const currentDistance = Math.hypot(dx, dy);
+    const safeOuter = bounds.outerRadius - player.radius - 5;
+    const safeInner = bounds.innerRadius + player.radius * 0.38;
+    if (currentDistance > safeOuter + 24 || currentDistance < safeInner) {
+      player.alive = false;
+      player.fallReason = currentDistance < safeInner ? "掉进了内圈" : "滑出外圈";
+      return;
+    }
+    if (currentDistance > safeOuter) {
+      const direction = normalize(dx, dy);
+      player.x = bounds.cx + direction.x * safeOuter;
+      player.y = bounds.cy + direction.y * safeOuter;
+      player.vx *= 0.22;
+      player.vy *= 0.22;
+    }
+  } else if (bounds.type === "circle") {
     const dx = player.x - bounds.cx;
     const dy = player.y - bounds.cy;
     const maxDistance = bounds.radius - player.radius - 4;
@@ -449,44 +494,83 @@ function resolvePlayerCollision(first, second, pushStrength) {
 function updateSweepRound(round, dt) {
   round.timeLeft -= dt;
   const inputs = [readPlayerInput(0), readPlayerInput(1)];
-  const bounds = { type: "circle", cx: round.arena.cx, cy: round.arena.cy, radius: round.arena.radius };
+  const bounds = {
+    type: "ring",
+    cx: round.arena.cx,
+    cy: round.arena.cy,
+    outerRadius: round.arena.outerRadius,
+    innerRadius: round.arena.innerRadius,
+  };
 
-  updatePlayerMovement(round.players[0], inputs[0], dt, bounds);
-  updatePlayerMovement(round.players[1], inputs[1], dt, bounds);
+  updatePlayerMovement(round.players[0], inputs[0], dt, bounds, true);
+  updatePlayerMovement(round.players[1], inputs[1], dt, bounds, true);
   resolvePlayerCollision(round.players[0], round.players[1], 42);
 
-  round.barSpeed = 1.15 + (1 - clamp(round.timeLeft / round.duration, 0, 1)) * 1.5;
-  round.angle += dt * round.barSpeed;
+  const elapsed = round.duration - Math.max(0, round.timeLeft);
+  round.speedMultiplier = 1 + clamp(elapsed / round.duration, 0, 1) * 2.2;
+  if (elapsed > 16 && round.sweepers.length < 3) {
+    round.sweepers.push({ angle: 2.55, speed: 0.58, height: "low", modeTimer: 5.3, length: 0.82 });
+  }
+  round.sweepers.forEach(function (sweeper) {
+    sweeper.angle += dt * sweeper.speed * round.speedMultiplier;
+    sweeper.modeTimer -= dt;
+    if (sweeper.modeTimer <= 0) {
+      sweeper.height = sweeper.height === "low" ? "high" : "low";
+      sweeper.modeTimer = 4.8 + Math.random() * 1.8;
+    }
+  });
 
-  if (round.timeLeft < round.duration - 1.4) {
-    const barLength = round.arena.radius - 12;
-    const cos = Math.cos(round.angle);
-    const sin = Math.sin(round.angle);
-    const x1 = round.arena.cx - cos * barLength;
-    const y1 = round.arena.cy - sin * barLength;
-    const x2 = round.arena.cx + cos * barLength;
-    const y2 = round.arena.cy + sin * barLength;
-    round.players.forEach(function (player) {
-      if (!player.alive || player.hitFlash > 0) {
-        return;
-      }
-      if (pointToSegmentDistance(player.x, player.y, x1, y1, x2, y2) < player.radius + 13) {
-        player.alive = false;
-        player.vx = cos * 300;
-        player.vy = sin * 300;
-      }
+  if (elapsed > 1.4) {
+    round.sweepers.forEach(function (sweeper) {
+      const cos = Math.cos(sweeper.angle);
+      const sin = Math.sin(sweeper.angle);
+      const inner = round.arena.innerRadius - 8;
+      const outer = round.arena.innerRadius + (round.arena.outerRadius - round.arena.innerRadius) * sweeper.length;
+      const x1 = round.arena.cx + cos * inner;
+      const y1 = round.arena.cy + sin * inner;
+      const x2 = round.arena.cx + cos * outer;
+      const y2 = round.arena.cy + sin * outer;
+      const barHeight = sweeper.height === "low" ? 0.35 : 0.86;
+      const barBottom = barHeight - 0.08;
+      const barTop = barHeight + 0.08;
+      round.players.forEach(function (player) {
+        if (!player.alive || player.hitFlash > 0) {
+          return;
+        }
+        const bodyHeight = player.crouched ? 0.56 : 1;
+        const verticalOverlap = player.z < barTop && player.z + bodyHeight > barBottom;
+        const horizontalOverlap = pointToSegmentDistance(player.x, player.y, x1, y1, x2, y2) < player.radius + 13;
+        if (verticalOverlap && horizontalOverlap) {
+          player.alive = false;
+          player.fallReason = sweeper.height === "low" ? "低杆没有跳过去" : "高杆没有蹲下";
+          player.vx = cos * 300;
+          player.vy = sin * 300;
+        }
+      });
     });
   }
+
+  round.players.forEach(function (player) {
+    if (!player.alive) {
+      return;
+    }
+    const radialDistance = Math.hypot(player.x - round.arena.cx, player.y - round.arena.cy);
+    if (radialDistance < round.arena.innerRadius + player.radius * 0.38 ||
+        radialDistance > round.arena.outerRadius + 22) {
+      player.alive = false;
+      player.fallReason = radialDistance < round.arena.innerRadius ? "掉进了内圈" : "滑出外圈";
+    }
+  });
 
   const alive = round.players.filter(function (player) {
     return player.alive;
   });
   if (alive.length === 1) {
-    finishRound(alive[0].index, "对手被扫出场地");
+    finishRound(alive[0].index, "对手离开了圆环");
   } else if (alive.length === 0) {
     finishRound(-1, "两人同时出局");
   } else if (round.timeLeft <= 0) {
-    finishRound(-1, "时间到，双方都守住了平台");
+    finishRound(-1, "时间到，双方都守住了圆环");
   }
 }
 
@@ -681,110 +765,218 @@ function drawBackdrop() {
   ctx.restore();
 }
 
-function drawPlayer(player) {
+function drawBean(player, screenX, screenY, scale) {
+  const radius = player.radius * scale;
+  const bodyScale = player.crouched ? 0.72 : 1;
+  const bodyHeight = radius * 1.1 * bodyScale;
   ctx.save();
   if (!player.alive) {
     ctx.globalAlpha = 0.34;
-    ctx.translate(player.x, player.y);
+    ctx.translate(screenX, screenY);
     ctx.rotate(performance.now() / 220);
     ctx.scale(0.68, 0.68);
-    ctx.translate(-player.x, -player.y);
+    ctx.translate(-screenX, -screenY);
   }
 
   ctx.shadowColor = player.color;
   ctx.shadowBlur = player.hitFlash > 0 ? 28 : 16;
-  setFill(player.darkColor);
+  setFill("rgba(2, 7, 17, 0.42)");
   ctx.beginPath();
-  ctx.arc(player.x, player.y + 6, player.radius + 2, 0, TAU);
+  ctx.ellipse(screenX, screenY + bodyHeight * 0.7, radius * 1.1, radius * 0.38, 0, 0, TAU);
   ctx.fill();
   ctx.shadowBlur = 0;
 
-  const bodyGradient = ctx.createRadialGradient(player.x - 7, player.y - 10, 2, player.x, player.y, player.radius + 8);
+  const bodyGradient = ctx.createRadialGradient(screenX - radius * 0.3, screenY - bodyHeight * 0.42, 2, screenX, screenY, radius + 8);
   bodyGradient.addColorStop(0, "#ffffff");
   bodyGradient.addColorStop(0.18, player.color);
   bodyGradient.addColorStop(1, player.darkColor);
   setFill(bodyGradient);
   ctx.beginPath();
-  ctx.arc(player.x, player.y, player.radius, 0, TAU);
+  ctx.ellipse(screenX, screenY, radius, bodyHeight, 0, 0, TAU);
   ctx.fill();
 
   setFill("#10172d");
   ctx.beginPath();
-  ctx.arc(player.x - 8, player.y - 4, 3.2, 0, TAU);
-  ctx.arc(player.x + 8, player.y - 4, 3.2, 0, TAU);
+  ctx.arc(screenX - radius * 0.31, screenY - bodyHeight * 0.16, Math.max(2, radius * 0.13), 0, TAU);
+  ctx.arc(screenX + radius * 0.31, screenY - bodyHeight * 0.16, Math.max(2, radius * 0.13), 0, TAU);
   ctx.fill();
   ctx.strokeStyle = "#10172d";
-  ctx.lineWidth = 3;
+  ctx.lineWidth = Math.max(2, radius * 0.1);
   ctx.beginPath();
-  ctx.arc(player.x, player.y + 2, 8, 0.2, Math.PI - 0.2);
+  ctx.arc(screenX, screenY + bodyHeight * 0.05, radius * 0.34, 0.2, Math.PI - 0.2);
   ctx.stroke();
 
-  if (player.dashCooldown <= 0 && player.alive) {
+  if (!player.crouched && player.alive) {
     ctx.globalAlpha = 0.85;
     ctx.strokeStyle = COLORS.white;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = Math.max(1, radius * 0.07);
     ctx.beginPath();
-    ctx.arc(player.x, player.y, player.radius + 7, -Math.PI * 0.9, -Math.PI * 0.1);
+    ctx.arc(screenX, screenY, radius + 7 * scale, -Math.PI * 0.9, -Math.PI * 0.1);
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+function drawPlayer(player) {
+  drawBean(player, player.x, player.y, 1);
+}
+
+function projectRingPoint(round, x, y, height) {
+  const depth = (y - round.arena.cy) / round.arena.outerRadius;
+  const perspective = 0.82 + (depth + 1) * 0.18;
+  return {
+    x: W / 2 + (x - round.arena.cx) * perspective * 1.16,
+    y: 404 + depth * 118 - height * 112 * perspective,
+    scale: perspective,
+  };
+}
+
+function drawWavyRing(round, offset, fillStyle, strokeStyle) {
+  const outerSteps = 72;
+  const innerSteps = 72;
+  ctx.beginPath();
+  for (let index = 0; index <= outerSteps; index += 1) {
+    const angle = (index / outerSteps) * TAU;
+    const radius = round.arena.outerRadius + Math.sin(angle * 3 + 0.6) * 10 + Math.sin(angle * 7) * 4;
+    const point = projectRingPoint(
+      round,
+      round.arena.cx + Math.cos(angle) * radius,
+      round.arena.cy + Math.sin(angle) * radius,
+      0
+    );
+    if (index === 0) {
+      ctx.moveTo(point.x, point.y + offset);
+    } else {
+      ctx.lineTo(point.x, point.y + offset);
+    }
+  }
+  for (let index = innerSteps; index >= 0; index -= 1) {
+    const angle = (index / innerSteps) * TAU;
+    const radius = round.arena.innerRadius + Math.sin(angle * 4 + 1.2) * 6 + Math.sin(angle * 7) * 2;
+    const point = projectRingPoint(
+      round,
+      round.arena.cx + Math.cos(angle) * radius,
+      round.arena.cy + Math.sin(angle) * radius,
+      0
+    );
+    ctx.lineTo(point.x, point.y + offset);
+  }
+  ctx.closePath();
+  ctx.fillStyle = fillStyle;
+  ctx.fill("evenodd");
+  if (strokeStyle) {
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+}
+
+function drawSweepBar(round, sweeper) {
+  const inner = round.arena.innerRadius - 8;
+  const outer = round.arena.innerRadius + (round.arena.outerRadius - round.arena.innerRadius) * sweeper.length;
+  const cos = Math.cos(sweeper.angle);
+  const sin = Math.sin(sweeper.angle);
+  const x1 = round.arena.cx + cos * inner;
+  const y1 = round.arena.cy + sin * inner;
+  const x2 = round.arena.cx + cos * outer;
+  const y2 = round.arena.cy + sin * outer;
+  const barHeight = sweeper.height === "low" ? 0.35 : 0.86;
+  const groundStart = projectRingPoint(round, x1, y1, 0);
+  const groundEnd = projectRingPoint(round, x2, y2, 0);
+  const raisedStart = projectRingPoint(round, x1, y1, barHeight);
+  const raisedEnd = projectRingPoint(round, x2, y2, barHeight);
+  const color = sweeper.height === "low" ? COLORS.yellow : COLORS.cyan;
+  const highlight = sweeper.height === "low" ? "#fff2a3" : "#d9ffff";
+
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "rgba(1, 6, 16, 0.33)";
+  ctx.lineWidth = 22 * ((groundStart.scale + groundEnd.scale) / 2);
+  ctx.beginPath();
+  ctx.moveTo(groundStart.x, groundStart.y + 5);
+  ctx.lineTo(groundEnd.x, groundEnd.y + 5);
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(230, 244, 255, 0.25)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(groundStart.x, groundStart.y);
+  ctx.lineTo(raisedStart.x, raisedStart.y);
+  ctx.moveTo(groundEnd.x, groundEnd.y);
+  ctx.lineTo(raisedEnd.x, raisedEnd.y);
+  ctx.stroke();
+
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 22;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 17 * ((raisedStart.scale + raisedEnd.scale) / 2);
+  ctx.beginPath();
+  ctx.moveTo(raisedStart.x, raisedStart.y);
+  ctx.lineTo(raisedEnd.x, raisedEnd.y);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = highlight;
+  ctx.lineWidth = 4 * ((raisedStart.scale + raisedEnd.scale) / 2);
+  ctx.stroke();
   ctx.restore();
 }
 
 function drawSweepRound(round) {
   const arena = round.arena;
   ctx.save();
-  ctx.fillStyle = "rgba(7, 14, 30, 0.86)";
-  ctx.beginPath();
-  ctx.arc(arena.cx, arena.cy, arena.radius + 22, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = "rgba(20, 233, 190, 0.24)";
-  ctx.beginPath();
-  ctx.arc(arena.cx, arena.cy, arena.radius + 5, 0, TAU);
-  ctx.fill();
-  const platformGradient = ctx.createRadialGradient(arena.cx - 80, arena.cy - 80, 20, arena.cx, arena.cy, arena.radius);
-  platformGradient.addColorStop(0, "#2b3c70");
-  platformGradient.addColorStop(1, "#132344");
-  setFill(platformGradient);
-  ctx.beginPath();
-  ctx.arc(arena.cx, arena.cy, arena.radius, 0, TAU);
-  ctx.fill();
+  drawWavyRing(round, 22, "rgba(1, 6, 16, 0.74)", null);
+  const ringGradient = ctx.createLinearGradient(0, 180, 0, 560);
+  ringGradient.addColorStop(0, "#5371ae");
+  ringGradient.addColorStop(0.48, "#294273");
+  ringGradient.addColorStop(1, "#152744");
+  drawWavyRing(round, 0, ringGradient, "rgba(170, 214, 255, 0.52)");
 
-  ctx.globalAlpha = 0.32;
-  ctx.strokeStyle = "#a7b8ed";
+  const hole = projectRingPoint(round, arena.cx, arena.cy, 0);
+  ctx.save();
+  ctx.fillStyle = "rgba(2, 6, 15, 0.94)";
+  ctx.shadowColor = "rgba(5, 241, 215, 0.42)";
+  ctx.shadowBlur = 30;
+  ctx.beginPath();
+  ctx.ellipse(hole.x, hole.y + 4, 105, 44, 0, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+
+  round.sweepers.forEach(function (sweeper) {
+    drawSweepBar(round, sweeper);
+  });
+
+  const orderedPlayers = round.players.slice().sort(function (first, second) {
+    return first.y - second.y;
+  });
+  orderedPlayers.forEach(function (player) {
+    const bodyHeight = player.crouched ? 0.56 : 1;
+    const floor = projectRingPoint(round, player.x, player.y, 0);
+    ctx.save();
+    ctx.fillStyle = "rgba(2, 7, 17, 0.38)";
+    ctx.beginPath();
+    ctx.ellipse(floor.x, floor.y + 4, 30 * floor.scale, 10 * floor.scale, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    const body = projectRingPoint(round, player.x, player.y, player.z + bodyHeight * 0.5);
+    drawBean(player, body.x, body.y, body.scale * 0.95);
+  });
+
+  const active = round.sweepers[0];
+  const instruction = active.height === "low" ? "低杆 · 跳起来" : "高杆 · 蹲下来";
+  ctx.fillStyle = "rgba(7, 13, 28, 0.78)";
+  roundedRect(W / 2 - 112, 105, 224, 48, 16);
+  ctx.fill();
+  ctx.strokeStyle = active.height === "low" ? COLORS.yellow : COLORS.cyan;
   ctx.lineWidth = 2;
-  ctx.setLineDash([8, 12]);
-  ctx.beginPath();
-  ctx.arc(arena.cx, arena.cy, arena.radius * 0.68, 0, TAU);
+  roundedRect(W / 2 - 112, 105, 224, 48, 16);
   ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.globalAlpha = 1;
-
-  const barLength = arena.radius - 12;
-  const cos = Math.cos(round.angle);
-  const sin = Math.sin(round.angle);
-  const x1 = arena.cx - cos * barLength;
-  const y1 = arena.cy - sin * barLength;
-  const x2 = arena.cx + cos * barLength;
-  const y2 = arena.cy + sin * barLength;
-  ctx.lineCap = "round";
-  ctx.shadowColor = COLORS.yellow;
-  ctx.shadowBlur = 25;
-  ctx.strokeStyle = COLORS.yellow;
-  ctx.lineWidth = 18;
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-  ctx.strokeStyle = "#fff4b0";
-  ctx.lineWidth = 5;
-  ctx.stroke();
-  setFill("#fff4b0");
-  ctx.beginPath();
-  ctx.arc(arena.cx, arena.cy, 11, 0, TAU);
-  ctx.fill();
-
-  round.players.forEach(drawPlayer);
+  setFill(COLORS.white);
+  ctx.font = "900 16px Inter, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(instruction, W / 2, 136);
+  ctx.font = "700 11px Inter, sans-serif";
+  ctx.fillStyle = COLORS.muted;
+  ctx.fillText("扫把速度 ×" + round.speedMultiplier.toFixed(1), W / 2, 171);
   ctx.restore();
 }
 
