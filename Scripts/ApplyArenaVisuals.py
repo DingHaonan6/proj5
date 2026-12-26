@@ -1,3 +1,4 @@
+import math
 import unreal
 
 
@@ -91,6 +92,7 @@ def ensure_mesh(label, mesh_path, location, scale, material):
     component.set_editor_property("relative_scale3d", unreal.Vector(*scale))
     component.set_editor_property("cast_shadow", True)
     component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    component.set_collision_profile_name("NoCollision")
     component.set_material(0, material)
     return actor
 
@@ -109,6 +111,7 @@ def ensure_backdrop(material):
     component.set_editor_property("relative_scale3d", unreal.Vector(42.0, 0.2, 28.0))
     component.set_editor_property("cast_shadow", False)
     component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    component.set_collision_profile_name("NoCollision")
     component.set_material(0, material)
 
 
@@ -163,25 +166,30 @@ protected = {
     "ArenaBackdrop",
 }
 for actor in unreal.EditorLevelLibrary.get_all_level_actors():
-    if actor.get_actor_label() in protected:
+    if actor.get_actor_label() in protected or actor.get_actor_label().startswith("ArenaBumper_"):
         continue
     component = actor.get_component_by_class(unreal.StaticMeshComponent)
     if component:
         component.set_material(0, yellow)
         component.set_editor_property("cast_shadow", True)
-    label = actor.get_actor_label()
-    if label.startswith("OuterAccent_"):
-        try:
-            accent_index = int(label.split("_")[-1])
-            angle = math.radians(accent_index * 45.0)
-            actor.set_actor_location(unreal.Vector(440.0 * math.cos(angle), 440.0 * math.sin(angle), 105.0), False, True)
-        except Exception:
-            pass
 
 ensure_backdrop(navy)
 ensure_light("Arena_Fill", unreal.PointLight, (0, -500, 1000), (0, 0, 0), 420.0, False, (180, 220, 255, 255))
 ensure_light("Arena_Fill_Directional", unreal.DirectionalLight, (0, -400, 900), (-55, -35, 0), 1.2, False, (180, 220, 255, 255))
 ensure_light("Arena_RimLight", unreal.PointLight, (0, -850, 520), (0, 0, 0), 320.0, False, (120, 190, 255, 255))
+
+for actor in list(unreal.EditorLevelLibrary.get_all_level_actors()):
+    if actor.get_actor_label().startswith("OuterAccent_"):
+        unreal.EditorLevelLibrary.destroy_actor(actor)
+for index in range(8):
+    angle = math.radians(index * 45.0)
+    ensure_mesh(
+        "ArenaBumper_{:02d}".format(index),
+        "/Engine/BasicShapes/Sphere.Sphere",
+        (440.0 * math.cos(angle), 440.0 * math.sin(angle), 105.0),
+        (0.62, 0.62, 0.62),
+        yellow,
+    )
 
 for actor in unreal.EditorLevelLibrary.get_all_level_actors():
     label = actor.get_actor_label()
