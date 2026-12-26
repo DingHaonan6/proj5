@@ -8,11 +8,17 @@
 - 第一版采用单个平整圆形平台，优先验证移动、跳跃和扫把对抗
 - 内侧有紫色安全边缘和深色落下区域
 - 场景包含高位、低位两根旋转扫把蓝图实例
-- 橙色扫把需要跳跃，蓝色扫把需要蹲下，这套规则正在接入 UE5 玩家逻辑
+- 当前第一版优先验证单玩家移动和扫把运动，双人回合逻辑仍在接入
 
 UE5 资产位于 `Content/MutualNoYield`，编辑器脚本位于 `Scripts`。当前地图可用 `Scripts/SimplifyArena.py` 重建为最小可玩平台。
 
 浏览器版仍保留在根目录，可直接打开 `index.html` 预览双人规则原型。
+
+## UE5 运行验证
+
+已经用 `UnrealEditor-Cmd.exe -game` 验证 `Lvl_Ring3D` 能进入游戏世界，使用的 GameMode 是模板的 `BP_ThirdPersonGameMode_C`。当前地图是一个平整圆形平台，包含两个 PlayerStart 和两根 `BP_RotatingSweeper`。
+
+要查看 UE5 画面时，打开项目后直接运行默认地图即可。当前项目没有提交打包文件，运行需要本机 UE5.9。
 
 proj3 的本地双人小游戏合集原型，当前包含两个回合。
 
