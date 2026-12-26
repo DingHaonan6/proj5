@@ -39,6 +39,12 @@ node Scripts/serve.mjs
 
 然后访问 http://localhost:5173。
 
+也可以在不打开浏览器的情况下运行 headless smoke test：
+
+~~~powershell
+node Scripts/ValidateBrowserHeadless.mjs
+~~~
+
 浏览器在 localhost 下更容易识别手柄。两个手柄会按连接顺序分配给 P1 和 P2，键盘可以作为备用输入。
 
 ## 操作

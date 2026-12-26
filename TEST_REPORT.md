@@ -4,6 +4,7 @@
 
 - 浏览器原型通过 `node --check game.js`，当前包含旋转扫把、颜色快停和滚球争夺三个回合
 - `Scripts/serve.mjs` 通过 `node --check`，隐藏后台启动后首页返回 HTTP 200
+- `Scripts/ValidateBrowserHeadless.mjs` 通过，真实 `game.js` 在 Node VM 中完成三回合初始化、更新与渲染路径
 - UE 地图通过无界面加载检查
 - 默认 GameMode 为 `BP_ThirdPersonGameMode_C`
 - `Lvl_Ring3D` 成功进入游戏 World
