@@ -9,6 +9,7 @@
 - 内侧有紫色安全边缘和深色落下区域
 - 场景包含高位、低位两根旋转扫把蓝图实例
 - UE5 版本正在接入双人回合逻辑和自动化验收，未通过验收前不会作为最终展示版本
+- 地图已加入 `PlayerBootstrap`，在 BeginPlay 时创建第二个本地玩家
 
 UE5 资产位于 `Content/MutualNoYield`，编辑器脚本位于 `Scripts`。当前地图可用 `Scripts/SimplifyArena.py` 重建为最小可玩平台。
 

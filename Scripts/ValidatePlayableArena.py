@@ -24,8 +24,11 @@ def main():
 
     platform = find_label("ArenaPlatform")
     collider = find_label("ArenaPlatform_Collider")
+    bootstrap = find_label("PlayerBootstrap")
     if not platform or not collider:
         fail("platform or collider is missing")
+    if not bootstrap:
+        fail("PlayerBootstrap is missing")
 
     platform_scale = platform.get_actor_scale3d()
     if platform_scale.x < 9.5 or platform_scale.y < 9.5:
