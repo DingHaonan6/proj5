@@ -1,0 +1,21 @@
+# 当前验收记录
+
+## 已通过
+
+- 浏览器原型通过 `node --check game.js`
+- UE 地图通过无界面加载检查
+- 默认 GameMode 为 `BP_ThirdPersonGameMode_C`
+- `Lvl_Ring3D` 成功进入游戏 World
+- 平台、碰撞体、两个 PlayerStart 和两根扫把通过静态几何检查
+- UE 地图检测报告为 0 个错误、0 个警告
+- `PlayerBootstrap` 蓝图已经安装到地图，BeginPlay 会调用 `GameplayStatics.CreatePlayer`，ControllerId 为 1
+
+## 尚未完全确认
+
+- 还没有通过离屏画面确认两个 Pawn 同时出现在同一画面
+- UE 目前仍使用第三人称模板 GameMode，完整的回合结算、扫把命中和 UI 还在开发中
+
+## 环境阻塞
+
+- UE5.9 的 ZenServer 在当前受限环境无法启动，验收命令使用 `-DDC-ForceMemoryCache` 继续运行
+- 工程仓库当前没有配置 Git remote，因此还不能执行 push
