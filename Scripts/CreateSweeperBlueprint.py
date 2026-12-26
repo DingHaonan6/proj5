@@ -48,8 +48,10 @@ mesh_component = add_component(subsystem, blueprint, root_handle, unreal.StaticM
 rotator_component = add_component(subsystem, blueprint, root_handle, unreal.RotatingMovementComponent)
 
 mesh_component.set_editor_property("static_mesh", unreal.load_asset(MESH_PATH))
-mesh_component.set_editor_property("relative_location", unreal.Vector(725, 0, 0))
-mesh_component.set_editor_property("relative_scale3d", unreal.Vector(8.5, 0.14, 0.14))
+mesh_component.set_editor_property("relative_location", unreal.Vector(0, 0, 0))
+mesh_component.set_editor_property("relative_scale3d", unreal.Vector(10.0, 0.14, 0.14))
+mesh_component.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS)
+mesh_component.set_collision_profile_name("BlockAll")
 rotator_component.set_editor_property("rotation_rate", unreal.Rotator(0, 0, 50))
 
 unreal.BlueprintEditorLibrary.compile_blueprint(blueprint)
