@@ -21,6 +21,8 @@ UE5 资产位于 `Content/MutualNoYield`，编辑器脚本位于 `Scripts`。当
 
 已经用 `UnrealEditor-Cmd.exe -game` 验证 `Lvl_Ring3D` 能进入游戏世界，使用的 GameMode 是模板的 `BP_ThirdPersonGameMode_C`。当前地图是一个平整圆形平台，包含两个 PlayerStart 和两根 `BP_RotatingSweeper`。
 
+隐藏验收可以执行 `powershell -ExecutionPolicy Bypass -File Scripts/ValidateUnrealHeadless.ps1`。脚本会关闭 Zen 自动启动，使用内存 DDC，并检查地图进入 World。
+
 要查看 UE5 画面时，打开项目后直接运行默认地图即可。当前项目没有提交打包文件，运行需要本机 UE5.9。
 
 proj3 的本地双人小游戏合集原型，当前包含三个回合。
