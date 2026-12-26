@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "A small Python service starter for proj5"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
 
 [project.scripts]
 proj5 = "proj5.server:main"
