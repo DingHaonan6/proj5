@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1020" />
+    <title>互不相让 · Duo Mayhem</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">LOCAL ARCADE · PROJ3</p>
+          <h1>互不相让 <span>DUO MAYHEM</span></h1>
+        </div>
+        <div class="connection-status" id="connectionStatus">检测手柄中</div>
+      </header>
+
+      <main class="stage-wrap">
+        <canvas id="game" width="1280" height="720" aria-label="互不相让游戏画面"></canvas>
+
+        <div class="hud" id="hud">
+          <div class="hud-card player-card player-one">
+            <span class="player-dot"></span>
+            <div>
+              <strong>PLAYER 1</strong>
+              <small>红方</small>
+            </div>
+            <b id="p1Score">0</b>
+          </div>
+          <div class="round-chip">
+            <small id="roundLabel">准备开始</small>
+            <strong id="miniName">小游戏合集</strong>
+          </div>
+          <div class="hud-card player-card player-two">
+            <b id="p2Score">0</b>
+            <div>
+              <strong>PLAYER 2</strong>
+              <small>蓝方</small>
+            </div>
+            <span class="player-dot"></span>
+          </div>
+          <div class="timer" id="timer">--</div>
+        </div>
+
+        <div class="overlay" id="overlay">
+          <div class="overlay-panel">
+            <p class="eyebrow" id="overlayEyebrow">双人本地街机</p>
+            <h2 id="overlayTitle">互不相让</h2>
+            <p id="overlaySubtitle">
+              两个手柄，同一块屏幕。<br />
+              先用键盘也可以马上开局。
+            </p>
+            <button id="startButton" type="button">开始对战</button>
+          </div>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <div class="control-group">
+          <span class="control-label red">P1</span>
+          <kbd>WASD</kbd><span>移动</span><kbd>F</kbd><span>冲撞</span>
+        </div>
+        <div class="control-group">
+          <span class="control-label blue">P2</span>
+          <kbd>方向键</kbd><span>移动</span><kbd>L</kbd><span>冲撞</span>
+        </div>
+        <div class="footer-tip">手柄使用左摇杆移动，A 键冲撞</div>
+      </footer>
+    </div>
+    <script src="game.js" defer></script>
+  </body>
+</html>
