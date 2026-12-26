@@ -10,12 +10,19 @@
 - 场景包含高位、低位两根旋转扫把蓝图实例
 - UE5 版本正在接入双人回合逻辑和自动化验收，未通过验收前不会作为最终展示版本
 - 地图已加入 `PlayerBootstrap`，在 BeginPlay 时创建第二个本地玩家
+- 地图视觉已经用 `Scripts/ApplyArenaVisuals.py` 固化，运行地图和 `Media/ArenaPreview.png` 使用同一套灯光与材质
 
 UE5 资产位于 `Content/MutualNoYield`，编辑器脚本位于 `Scripts`。当前地图可用 `Scripts/SimplifyArena.py` 重建为最小可玩平台。
 
 浏览器版仍保留在根目录，可直接打开 `index.html` 预览双人规则原型。
 
 开发分工和验收标准记录在 `DEVELOPMENT_PLAN.md`。
+
+工程流程、分支约定、评审清单和完成定义记录在 `ENGINEERING_PROCESS.md` 与 `CONTRIBUTING.md`。浏览器改动可以先运行统一检查入口：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Scripts/ValidateBrowser.ps1
+```
 
 ## UE5 运行验证
 

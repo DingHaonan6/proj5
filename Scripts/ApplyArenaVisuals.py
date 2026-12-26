@@ -1,0 +1,159 @@
+import unreal
+
+
+MAP_PATH = "/Game/MutualNoYield/Maps/Lvl_Ring3D"
+MATERIAL_DIR = "/Game/MutualNoYield/Materials"
+
+
+def get_actor(label):
+    for actor in unreal.EditorLevelLibrary.get_all_level_actors():
+        if actor.get_actor_label() == label:
+            return actor
+    return None
+
+
+def make_lit_material(name, color):
+    path = MATERIAL_DIR + "/" + name
+    material = unreal.load_asset(path)
+    if not material:
+        tools = unreal.AssetToolsHelpers.get_asset_tools()
+        material = tools.create_asset(name, MATERIAL_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    base = unreal.MaterialEditingLibrary.create_material_expression(
+        material, unreal.MaterialExpressionConstant3Vector, -300, 0
+    )
+    base.constant = unreal.LinearColor(color[0], color[1], color[2], 1.0)
+    unreal.MaterialEditingLibrary.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    roughness = unreal.MaterialEditingLibrary.create_material_expression(
+        material, unreal.MaterialExpressionConstant, -300, 100
+    )
+    roughness.r = 0.68
+    unreal.MaterialEditingLibrary.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    glow = unreal.MaterialEditingLibrary.create_material_expression(
+        material, unreal.MaterialExpressionConstant3Vector, -300, 200
+    )
+    glow.constant = unreal.LinearColor(color[0] * 0.18, color[1] * 0.18, color[2] * 0.18, 1.0)
+    unreal.MaterialEditingLibrary.connect_material_property(glow, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    try:
+        material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+    except Exception:
+        pass
+    unreal.MaterialEditingLibrary.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    return material
+
+
+def make_emissive_material(name, color):
+    path = MATERIAL_DIR + "/" + name
+    material = unreal.load_asset(path)
+    if not material:
+        tools = unreal.AssetToolsHelpers.get_asset_tools()
+        material = tools.create_asset(name, MATERIAL_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    expression = unreal.MaterialEditingLibrary.create_material_expression(
+        material, unreal.MaterialExpressionConstant3Vector, -300, 0
+    )
+    expression.constant = unreal.LinearColor(color[0], color[1], color[2], 1.0)
+    unreal.MaterialEditingLibrary.connect_material_property(expression, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    try:
+        material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    except Exception:
+        pass
+    unreal.MaterialEditingLibrary.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    return material
+
+
+def assign(label, material, cast_shadow=True):
+    actor = get_actor(label)
+    if not actor:
+        return
+    component = actor.get_component_by_class(unreal.StaticMeshComponent)
+    if component:
+        component.set_material(0, material)
+        component.set_editor_property("cast_shadow", cast_shadow)
+
+
+def ensure_backdrop(material):
+    actor = get_actor("ArenaBackdrop")
+    if not actor:
+        actor = unreal.EditorLevelLibrary.spawn_actor_from_class(
+            unreal.StaticMeshActor,
+            unreal.Vector(0, 900, 520),
+            unreal.Rotator(0, 0, 0),
+        )
+        actor.set_actor_label("ArenaBackdrop")
+    component = actor.static_mesh_component
+    component.set_static_mesh(unreal.load_asset("/Engine/BasicShapes/Cube.Cube"))
+    component.set_editor_property("relative_scale3d", unreal.Vector(42.0, 0.2, 28.0))
+    component.set_editor_property("cast_shadow", False)
+    component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    component.set_material(0, material)
+
+
+def ensure_light(label, light_class, location, rotation, intensity, cast_shadows):
+    actor = get_actor(label)
+    if not actor:
+        actor = unreal.EditorLevelLibrary.spawn_actor_from_class(
+            light_class, unreal.Vector(*location), unreal.Rotator(*rotation)
+        )
+        actor.set_actor_label(label)
+    component_class = unreal.PointLightComponent if light_class == unreal.PointLight else unreal.DirectionalLightComponent
+    component = actor.get_component_by_class(component_class)
+    if component:
+        component.set_editor_property("intensity", intensity)
+        component.set_editor_property("cast_shadows", cast_shadows)
+        if light_class == unreal.PointLight:
+            component.set_editor_property("attenuation_radius", 2600.0)
+
+
+level_editor = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+if not level_editor.load_level(MAP_PATH):
+    raise RuntimeError("could not load arena map")
+
+cyan = make_lit_material("M_PreviewReadableCyan", (0.02, 0.70, 0.88))
+edge = make_lit_material("M_PreviewReadableEdge", (0.02, 0.16, 0.32))
+orange = make_lit_material("M_PreviewReadableOrange", (1.0, 0.18, 0.02))
+purple = make_lit_material("M_PreviewReadablePurple", (0.42, 0.05, 1.0))
+yellow = make_lit_material("M_PreviewReadableYellow", (1.0, 0.82, 0.02))
+navy = make_emissive_material("M_PreviewBackdrop", (0.028, 0.075, 0.24))
+
+assign("ArenaPlatform", cyan)
+assign("ArenaPlatform_Collider", edge)
+assign("ArenaRim", purple)
+assign("Sweeper_Low_Instance", orange)
+assign("Sweeper_High_Instance", purple)
+protected = {"ArenaPlatform", "ArenaPlatform_Collider", "ArenaRim", "Sweeper_Low_Instance", "Sweeper_High_Instance", "ArenaBackdrop"}
+for actor in unreal.EditorLevelLibrary.get_all_level_actors():
+    if actor.get_actor_label() in protected:
+        continue
+    component = actor.get_component_by_class(unreal.StaticMeshComponent)
+    if component:
+        component.set_material(0, yellow)
+        component.set_editor_property("cast_shadow", True)
+
+ensure_backdrop(navy)
+ensure_light("Arena_Fill", unreal.PointLight, (0, -500, 1000), (0, 0, 0), 260.0, False)
+ensure_light("Arena_Fill_Directional", unreal.DirectionalLight, (0, -400, 900), (-55, -35, 0), 0.85, False)
+
+for actor in unreal.EditorLevelLibrary.get_all_level_actors():
+    label = actor.get_actor_label()
+    if label == "Arena_Sun":
+        component = actor.get_component_by_class(unreal.DirectionalLightComponent)
+        if component:
+            component.set_editor_property("intensity", 1.0)
+            component.set_editor_property("cast_shadows", True)
+    elif label == "Arena_Sky":
+        component = actor.get_component_by_class(unreal.SkyLightComponent)
+        if component:
+            component.set_editor_property("intensity", 1.5)
+    elif label == "Arena_PostProcess":
+        try:
+            settings = actor.get_editor_property("settings")
+            settings.set_editor_property("auto_exposure_method", unreal.AutoExposureMethod.AEM_HISTOGRAM)
+            settings.set_editor_property("exposure_compensation", 0.5)
+            actor.set_editor_property("settings", settings)
+        except Exception:
+            pass
+
+level_editor.save_current_level()
+unreal.EditorLoadingAndSavingUtils.save_dirty_packages(False, True)
+unreal.log("[MutualNoYield][VISUALS] arena materials, lights, and backdrop saved")
