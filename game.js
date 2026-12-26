@@ -32,7 +32,7 @@ const COLORS = {
   yellow: "#ffd35a",
 };
 
-const gameNames = ["旋转扫把", "颜色快停"];
+const gameNames = ["旋转扫把", "颜色快停", "滚球争夺"];
 const keys = new Set();
 const justPressedKeys = new Set();
 const previousPadButtons = new Map();
@@ -40,7 +40,7 @@ const previousPadButtons = new Map();
 const app = {
   screen: "menu",
   roundIndex: 0,
-  roundOrder: [0, 1, 0],
+  roundOrder: [0, 1, 2],
   scores: [0, 0],
   round: null,
   lastResult: null,
@@ -293,6 +293,20 @@ function createRound(gameId) {
     };
   }
 
+  if (gameId === 2) {
+    return {
+      id: gameId,
+      name: gameNames[gameId],
+      duration: 45,
+      timeLeft: 45,
+      arena: { left: 170, right: 1110, top: 170, bottom: 670, goalWidth: 136 },
+      goalScore: [0, 0],
+      scoreFlash: 0,
+      ball: { x: W / 2, y: 420, vx: 0, vy: 0, radius: 29 },
+      players: [makePlayer(0, 360, 420), makePlayer(1, 920, 420)],
+    };
+  }
+
   const grid = { columns: 8, rows: 4, size: 104, gap: 9, left: 230, top: 212 };
   const round = {
     id: gameId,
@@ -343,7 +357,7 @@ function chooseTargetColor(round) {
 function startMatch() {
   app.scores = [0, 0];
   app.roundIndex = 0;
-  app.roundOrder = [0, 1, 0];
+  app.roundOrder = [0, 1, 2];
   beginRound();
 }
 
@@ -663,10 +677,88 @@ function updateColorRound(round, dt) {
   }
 }
 
+function updateBallRound(round, dt) {
+  round.timeLeft -= dt;
+  round.scoreFlash = Math.max(0, round.scoreFlash - dt);
+  const inputs = [readPlayerInput(0), readPlayerInput(1)];
+  const bounds = {
+    type: "rect",
+    left: round.arena.left,
+    right: round.arena.right,
+    top: round.arena.top,
+    bottom: round.arena.bottom,
+  };
+  updatePlayerMovement(round.players[0], inputs[0], dt, bounds, false);
+  updatePlayerMovement(round.players[1], inputs[1], dt, bounds, false);
+  resolvePlayerCollision(round.players[0], round.players[1], 24);
+
+  const ball = round.ball;
+  ball.vx *= Math.max(0, 1 - dt * 2.2);
+  ball.vy *= Math.max(0, 1 - dt * 2.2);
+  ball.x += ball.vx * dt;
+  ball.y += ball.vy * dt;
+
+  round.players.forEach(function (player) {
+    if (!player.alive) {
+      return;
+    }
+    const dx = ball.x - player.x;
+    const dy = ball.y - player.y;
+    const distance = Math.hypot(dx, dy);
+    const minimumDistance = ball.radius + player.radius * 0.82;
+    if (distance < minimumDistance) {
+      const direction = distance < 0.001 ? { x: player.index === 0 ? 1 : -1, y: 0 } : { x: dx / distance, y: dy / distance };
+      const overlap = minimumDistance - distance;
+      ball.x += direction.x * overlap;
+      ball.y += direction.y * overlap;
+      const push = 240 + Math.hypot(player.vx, player.vy) * 0.75 + (player.dashTimer > 0 ? 260 : 0);
+      ball.vx += direction.x * push * dt * 8;
+      ball.vy += direction.y * push * dt * 8;
+      player.hitFlash = 0.08;
+    }
+  });
+
+  const top = round.arena.top + ball.radius;
+  const bottom = round.arena.bottom - ball.radius;
+  if (ball.y < top) {
+    ball.y = top;
+    ball.vy = Math.abs(ball.vy) * 0.64;
+  } else if (ball.y > bottom) {
+    ball.y = bottom;
+    ball.vy = -Math.abs(ball.vy) * 0.64;
+  }
+
+  if (ball.x <= round.arena.left - ball.radius * 0.2) {
+    round.goalScore[1] += 1;
+    round.scoreFlash = 0.8;
+    ball.x = W / 2;
+    ball.y = 420;
+    ball.vx = 0;
+    ball.vy = 0;
+  } else if (ball.x >= round.arena.right + ball.radius * 0.2) {
+    round.goalScore[0] += 1;
+    round.scoreFlash = 0.8;
+    ball.x = W / 2;
+    ball.y = 420;
+    ball.vx = 0;
+    ball.vy = 0;
+  }
+
+  if (round.goalScore[0] >= 3 || round.goalScore[1] >= 3) {
+    const winner = round.goalScore[0] > round.goalScore[1] ? 0 : 1;
+    finishRound(winner, "先把球推进对方球门");
+  } else if (round.timeLeft <= 0) {
+    const winner = round.goalScore[0] === round.goalScore[1]
+      ? -1
+      : round.goalScore[0] > round.goalScore[1] ? 0 : 1;
+    finishRound(winner, "时间到，比分 " + round.goalScore[0] + " : " + round.goalScore[1]);
+  }
+}
+
 function startMatch() {
   app.scores = [0, 0];
   app.roundIndex = 0;
-  app.roundOrder = [0, 1, 0];
+  app.roundOrder = [0, 1, 2];
   beginRound();
 }
 
@@ -721,8 +813,10 @@ function update(dt) {
   } else if (app.screen === "playing") {
     if (app.round.id === 0) {
       updateSweepRound(app.round, dt);
-    } else {
+    } else if (app.round.id === 1) {
       updateColorRound(app.round, dt);
+    } else {
+      updateBallRound(app.round, dt);
     }
     if (justPressedKeys.has("Escape")) {
       app.screen = "menu";
@@ -1029,6 +1123,80 @@ function drawColorRound(round) {
   ctx.restore();
 }
 
+function drawBallRound(round) {
+  const arena = round.arena;
+  ctx.save();
+  const gradient = ctx.createLinearGradient(0, arena.top, 0, arena.bottom);
+  gradient.addColorStop(0, "#4e7fbc");
+  gradient.addColorStop(1, "#233c71");
+  setFill(gradient);
+  roundedRect(arena.left, arena.top, arena.right - arena.left, arena.bottom - arena.top, 34);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(191, 226, 255, 0.72)";
+  ctx.lineWidth = 4;
+  roundedRect(arena.left, arena.top, arena.right - arena.left, arena.bottom - arena.top, 34);
+  ctx.stroke();
+
+  setFill(COLORS.red);
+  ctx.fillRect(arena.left - 18, arena.top + 160, 18, 180);
+  setFill(COLORS.blue);
+  ctx.fillRect(arena.right, arena.top + 160, 18, 180);
+  ctx.save();
+  ctx.setLineDash([12, 14]);
+  ctx.strokeStyle = "rgba(235, 248, 255, 0.26)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(W / 2, arena.top + 18);
+  ctx.lineTo(W / 2, arena.bottom - 18);
+  ctx.stroke();
+  ctx.restore();
+
+  const ball = round.ball;
+  const ballGradient = ctx.createRadialGradient(ball.x - 9, ball.y - 12, 4, ball.x, ball.y, ball.radius + 12);
+  ballGradient.addColorStop(0, "#ffffff");
+  ballGradient.addColorStop(0.25, "#ffe77d");
+  ballGradient.addColorStop(1, "#e8782a");
+  ctx.shadowColor = "#ffb43c";
+  ctx.shadowBlur = 18;
+  setFill(ballGradient);
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.radius, 0, TAU);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  round.players.forEach(function (player) {
+    drawPlayer(player);
+  });
+
+  setFill("rgba(7, 13, 28, 0.78)");
+  roundedRect(W / 2 - 140, 100, 280, 56, 16);
+  ctx.fill();
+  ctx.strokeStyle = round.scoreFlash > 0 ? COLORS.yellow : "rgba(175, 220, 255, 0.54)";
+  ctx.lineWidth = 2;
+  roundedRect(W / 2 - 140, 100, 280, 56, 16);
+  ctx.stroke();
+  setFill(COLORS.red);
+  ctx.font = "900 20px Inter, sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText(String(round.goalScore[0]), W / 2 - 18, 136);
+  setFill(COLORS.muted);
+  ctx.textAlign = "center";
+  ctx.font = "700 12px Inter, sans-serif";
+  ctx.fillText("滚球争夺", W / 2, 136);
+  setFill(COLORS.blue);
+  ctx.textAlign = "left";
+  ctx.font = "900 20px Inter, sans-serif";
+  ctx.fillText(String(round.goalScore[1]), W / 2 + 18, 136);
+  ctx.textAlign = "center";
+  ctx.font = "700 11px Inter, sans-serif";
+  ctx.fillStyle = COLORS.muted;
+  ctx.fillText("把球推过对方颜色的球门", W / 2, 182);
+  ctx.restore();
+}
+
 function drawMenuScene() {
   ctx.save();
   for (let index = 0; index < 3; index += 1) {
@@ -1099,8 +1267,10 @@ function render() {
     drawMenuScene();
   } else if (app.round && app.round.id === 0) {
     drawSweepRound(app.round);
-  } else if (app.round) {
+  } else if (app.round && app.round.id === 1) {
     drawColorRound(app.round);
+  } else if (app.round) {
+    drawBallRound(app.round);
   }
   updateUi();
 }
