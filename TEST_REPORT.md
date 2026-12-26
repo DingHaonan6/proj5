@@ -3,6 +3,7 @@
 ## 已通过
 
 - 浏览器原型通过 `node --check game.js`，当前包含旋转扫把、颜色快停和滚球争夺三个回合
+- `Scripts/serve.mjs` 通过 `node --check`，隐藏后台启动后首页返回 HTTP 200
 - UE 地图通过无界面加载检查
 - 默认 GameMode 为 `BP_ThirdPersonGameMode_C`
 - `Lvl_Ring3D` 成功进入游戏 World
@@ -19,4 +20,5 @@
 ## 环境阻塞
 
 - UE5.9 的 ZenServer 在当前受限环境无法启动，验收命令使用 `-DDC-ForceMemoryCache` 继续运行
+- 当前浏览器自动化环境无法访问沙箱回环地址，因此没有追加页面截图验收
 - 工程仓库当前没有配置 Git remote，因此还不能执行 push
