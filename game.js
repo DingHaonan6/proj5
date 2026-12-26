@@ -755,49 +755,6 @@ function updateBallRound(round, dt) {
   }
 }
 
-function startMatch() {
-  app.scores = [0, 0];
-  app.roundIndex = 0;
-  app.roundOrder = [0, 1, 2];
-  beginRound();
-}
-
-function beginRound() {
-  const gameId = app.roundOrder[app.roundIndex];
-  app.round = createRound(gameId);
-  app.countdown = 3.2;
-  app.resultTimer = 0;
-  app.lastResult = null;
-  app.screen = "countdown";
-}
-
-function finishRound(winner, reason) {
-  if (app.screen !== "playing") {
-    return;
-  }
-  const scoresAdded = winner === -1 ? [1, 1] : winner === 0 ? [3, 1] : [1, 3];
-  app.scores[0] += scoresAdded[0];
-  app.scores[1] += scoresAdded[1];
-  app.lastResult = { winner: winner, reason: reason, scoresAdded: scoresAdded, gameName: app.round.name };
-  app.resultTimer = 0;
-  app.screen = "roundResult";
-}
-
-function advanceFromOverlay() {
-  if (app.screen === "menu") {
-    startMatch();
-  } else if (app.screen === "roundResult") {
-    if (app.roundIndex + 1 < app.roundOrder.length) {
-      app.roundIndex += 1;
-      beginRound();
-    } else {
-      app.screen = "matchResult";
-    }
-  } else if (app.screen === "matchResult") {
-    startMatch();
-  }
-}
-
 function update(dt) {
   refreshGamepads();
 
