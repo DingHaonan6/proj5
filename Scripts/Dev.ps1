@@ -22,6 +22,7 @@ function Invoke-UnrealPythonScript {
         throw "UnrealEditor.exe not found: $editor"
     }
     $logPath = Join-Path $projectRoot ("Saved\Logs\" + $LogName)
+    Remove-Item -LiteralPath $logPath -Force -ErrorAction SilentlyContinue
     & $editor (Join-Path $projectRoot "MutualNoYield.uproject") `
         "-unattended" "-nop4" "-nosplash" "-NoSound" "-Multiprocess" `
         "-ini:Engine:[Zen]:AutoLaunch=false" "-DDC=InstalledNoZenLocalFallback" `

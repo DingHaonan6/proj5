@@ -19,6 +19,7 @@ def make_lit_material(name, color):
     if not material:
         tools = unreal.AssetToolsHelpers.get_asset_tools()
         material = tools.create_asset(name, MATERIAL_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    unreal.MaterialEditingLibrary.delete_all_material_expressions(material)
     base = unreal.MaterialEditingLibrary.create_material_expression(
         material, unreal.MaterialExpressionConstant3Vector, -300, 0
     )
@@ -54,6 +55,7 @@ def make_emissive_material(name, color):
     if not material:
         tools = unreal.AssetToolsHelpers.get_asset_tools()
         material = tools.create_asset(name, MATERIAL_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    unreal.MaterialEditingLibrary.delete_all_material_expressions(material)
     expression = unreal.MaterialEditingLibrary.create_material_expression(
         material, unreal.MaterialExpressionConstant3Vector, -300, 0
     )
