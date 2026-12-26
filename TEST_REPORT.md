@@ -2,7 +2,7 @@
 
 ## 已通过
 
-- 浏览器原型通过 `node --check game.js`
+- 浏览器原型通过 `node --check game.js`，当前包含旋转扫把、颜色快停和滚球争夺三个回合
 - UE 地图通过无界面加载检查
 - 默认 GameMode 为 `BP_ThirdPersonGameMode_C`
 - `Lvl_Ring3D` 成功进入游戏 World
