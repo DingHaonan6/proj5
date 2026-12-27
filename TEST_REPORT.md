@@ -11,12 +11,14 @@
 - `Lvl_Ring3D` 成功进入游戏 World
 - 隐藏运行日志通过 `getall Pawn` 列出两个 Pawn：`BP_DuoCharacter_C_0` 和 `BP_DuoCharacter_C_1`
 - `ValidateUnrealRuntimeEvidence.ps1` 确认两个 `BP_DuoPlayerController_C`、两个 Enhanced Input 本地玩家和 `BP_ArenaHUD` 无编译错误
+- `BP_DuoColorDirector` 已重建并放入地图，节点链包含两个本地角色的 SkeletalMesh `SetMaterial` 路径
 - `ValidateDuoPlayers.ps1` 确认项目默认 GameMode、分屏设置、两个角色资产和 `BP_DuoGameMode` 到 `BP_ArenaHUD` 的绑定
 - `Scripts/CaptureArenaPreview.py` 通过 SceneCapture2D 导出 `Media/ArenaPreview.png`，会重复捕获以等待材质 shader warm-up
 - `Scripts/ValidateVisualState.py` 通过，检查保存的材质、灯光、三根扫把、装饰物 `NoCollision` 和两个 PlayerStart 的实际包围体清场
 - `Scripts/ValidatePlayableArena.py` 通过，检查三根扫把位于圆台范围内，出生点位于安全半径内
 - `Scripts/ApplyArenaVisuals.py` 已改成显式修改工具，验收截图不会再自动重新绑定已有材质
 - SceneCapture 已切换为 Final Color LDR，导出的 PNG Alpha 为 255，避免聊天窗口把场景当成透明黑图
+- `Scripts/ValidatePreviewQuality.ps1` 通过，检查两张截图的尺寸、透明度、亮度、色彩覆盖和红蓝角色色带，并能拦截全黑、全蓝和角色缺失样本
 - 平台、碰撞体、两个 PlayerStart 和三根扫把通过静态几何检查
 - UE 地图检测报告为 0 个错误、0 个警告
 - `PlayerBootstrap` 蓝图已经安装到地图，BeginPlay 会调用 `GameplayStatics.CreatePlayer`，ControllerId 为 1

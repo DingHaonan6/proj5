@@ -36,8 +36,9 @@ if not graph_nodes:
         character = unreal.BlueprintEditorLibrary.create_node_from_reference(graph, 'GameplayStatics.GetPlayerCharacter', unreal.Vector2D(760, index * 260))
         component = unreal.BlueprintEditorLibrary.create_node_from_reference(graph, 'Actor.GetComponentByClass', unreal.Vector2D(980, index * 260))
         set_material = unreal.BlueprintEditorLibrary.create_node_from_reference(graph, 'PrimitiveComponent.SetMaterial', unreal.Vector2D(1240, index * 260))
+        print_node = unreal.BlueprintEditorLibrary.create_node_from_reference(graph, 'KismetSystemLibrary.PrintString', unreal.Vector2D(1510, index * 260))
         log('player ' + str(index) + ' nodes pc=' + str(pc) + ' character=' + str(character) + ' component=' + str(component) + ' set=' + str(set_material))
-        if not pc or not character or not component or not set_material: fail('could not create color graph nodes for player ' + str(index))
+        if not pc or not character or not component or not set_material or not print_node: fail('could not create color graph nodes for player ' + str(index))
         idx_pin = unreal.BlueprintEditorLibrary.find_input_pin(pc, 'PlayerIndex')
         if idx_pin: unreal.BlueprintGraphPinLibrary.set_pin_value(idx_pin, str(index))
         idx_pin = unreal.BlueprintEditorLibrary.find_input_pin(character, 'PlayerIndex')
@@ -52,11 +53,15 @@ if not graph_nodes:
         if element_pin: unreal.BlueprintGraphPinLibrary.set_pin_value(element_pin, '0')
         material_pin = unreal.BlueprintEditorLibrary.find_input_pin(set_material, 'Material')
         if material_pin: unreal.BlueprintGraphPinLibrary.set_pin_value(material_pin, material_path)
+        message_pin = unreal.BlueprintEditorLibrary.find_input_pin(print_node, 'InString')
+        if message_pin: unreal.BlueprintGraphPinLibrary.set_pin_value(message_pin, 'DUO_COLOR_APPLIED_P' + str(index + 1))
+        if not unreal.BlueprintGraphPinLibrary.try_create_connection(unreal.BlueprintEditorLibrary.find_then_pin(set_material), unreal.BlueprintEditorLibrary.find_execute_pin(print_node)):
+            fail('could not connect color confirmation print ' + str(index))
         execute_pin = unreal.BlueprintEditorLibrary.find_execute_pin(set_material)
         log('execution player ' + str(index) + ' previous=' + str(previous_exec) + ' prev_name=' + str(previous_exec.get_pin_name() if previous_exec else 'None') + ' execute=' + str(execute_pin) + ' exec_name=' + str(execute_pin.get_pin_name() if execute_pin else 'None') + ' then=' + str(unreal.BlueprintEditorLibrary.find_then_pin(set_material)))
         if not unreal.BlueprintGraphPinLibrary.try_create_connection(previous_exec, execute_pin):
             fail('could not connect execution for player ' + str(index))
-        previous_exec = unreal.BlueprintEditorLibrary.find_then_pin(set_material)
+        previous_exec = unreal.BlueprintEditorLibrary.find_then_pin(print_node)
 else:
     log('color graph already exists, leaving it unchanged')
 unreal.BlueprintEditorLibrary.compile_blueprint(blueprint)
@@ -74,7 +79,4 @@ if not actor:
 level_editor.save_current_level()
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(False, True)
 log('installed DuoColorDirector')
-
-
-
 

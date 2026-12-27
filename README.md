@@ -10,6 +10,7 @@
 - 场景包含低位、中位、高位三根旋转扫把蓝图实例
 - UE5 版本当前是一关可运行的本地双人玩法基础，浏览器版仍承担完整的三回合规则原型
 - `BP_DuoCharacter`、`BP_DuoPlayerController` 和 `BP_DuoGameMode` 已接入地图
+- `BP_DuoColorDirector` 已放入地图，BeginPlay 会给两个本地角色应用红蓝队伍材质
 - `BP_ArenaHUD` 已接入 `BP_DuoGameMode`，显示标题、回合状态、双方颜色、得分占位和操作提示
 - `BP_ArenaDirector` 已放入地图，BeginPlay 会依次设置 COUNTDOWN、ROUND_ACTIVE 和 ROUND_OVER_TIMEOUT，并更新 `RoundState`、`RoundTimeRemaining`、`RoundActive` 与 `RoundResult` 等公开变量。它还提供 `RestartRound` 自定义事件，可由 HUD 或输入层调用重新载入当前地图
 - 地图已加入 `PlayerBootstrap`，在 BeginPlay 时创建第二个本地玩家
@@ -37,6 +38,8 @@ powershell -ExecutionPolicy Bypass -File Scripts/ValidateBrowser.ps1
 角色、HUD 和运行时证据可以分别执行 `powershell -ExecutionPolicy Bypass -File Scripts/Dev.ps1 -Task duo`、`powershell -ExecutionPolicy Bypass -File Scripts/Dev.ps1 -Task hud` 和 `powershell -ExecutionPolicy Bypass -File Scripts/ValidateUnrealRuntimeEvidence.ps1`。完整检查可以执行 `powershell -ExecutionPolicy Bypass -File Scripts/Dev.ps1 -Task demo -TimeoutSeconds 300`。
 
 场景预览图位于 `Media/ArenaPreview.png`，双人场景截图位于 `Media/DuoPreview.png`。当前画面包含三根不同高度的旋转扫把、红蓝出生标记、黄色外圈装饰、保存的灯光背景和红蓝展示角色。截图使用圆柱与球体组合的静态展示代理，避免编辑器捕获时的角色动画状态影响验收。实际地图运行仍使用 `BP_DuoCharacter` 的 Quinn 骨骼角色。
+
+截图流程会执行 `Scripts/ValidatePreviewQuality.ps1`，检查尺寸、透明度、亮度、饱和色覆盖和红蓝角色色块，避免全黑、全蓝或角色缺失的截图进入提交。
 
 要查看 UE5 画面时，打开项目后直接运行默认地图即可。当前项目没有提交打包文件，运行需要本机 UE5.9。
 

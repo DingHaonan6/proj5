@@ -11,6 +11,7 @@ $unrealValidator = Join-Path $PSScriptRoot "ValidateUnrealHeadless.ps1"
 $visualValidator = Join-Path $PSScriptRoot "ValidateVisualState.py"
 $previewAlphaValidator = Join-Path $PSScriptRoot "ValidatePreviewAlpha.ps1"
 $previewColorValidator = Join-Path $PSScriptRoot "ValidatePreviewColor.ps1"
+$previewQualityValidator = Join-Path $PSScriptRoot "ValidatePreviewQuality.ps1"
 $playableArenaValidator = Join-Path $PSScriptRoot "ValidatePlayableArena.py"
 $duoValidator = Join-Path $PSScriptRoot "ValidateDuoPlayers.ps1"
 
@@ -173,6 +174,10 @@ try {
             if ($LASTEXITCODE -ne 0) {
                 exit $LASTEXITCODE
             }
+            & $previewQualityValidator
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
             break
         }
 
@@ -185,6 +190,10 @@ try {
                 exit $LASTEXITCODE
             }
             & $previewColorValidator
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
+            & $previewQualityValidator
             if ($LASTEXITCODE -ne 0) {
                 exit $LASTEXITCODE
             }
