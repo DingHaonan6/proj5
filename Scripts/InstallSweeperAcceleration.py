@@ -51,6 +51,28 @@ def set_default(created, name, value):
     return pin
 
 
+def enable_swept_rotation(graph_nodes):
+    """Keep the rotating collision body swept between frames.
+
+    A rotating mesh moved with K2_AddActorLocalRotation otherwise behaves like
+    a teleport for collision purposes. That lets the bar visually pass through
+    a capsule and is the main reason a stationary player can appear immune.
+    The node list is available in the UE editor Python binding used by this
+    project. We deliberately look for the pin instead of relying on an
+    internal node class name so this survives Blueprint API changes.
+    """
+    changed = 0
+    for candidate in graph_nodes:
+        try:
+            sweep_pin = input_pin(candidate, "bSweep")
+            if sweep_pin:
+                unreal.BlueprintGraphPinLibrary.set_pin_value(sweep_pin, "true")
+                changed += 1
+        except Exception:
+            continue
+    return changed
+
+
 blueprint = unreal.load_asset(BP_PATH)
 if not blueprint:
     fail("sweeper blueprint missing")
@@ -87,7 +109,8 @@ except Exception:
     has_receive_tick = False
 
 if graph_nodes or has_acceleration_vars or has_receive_tick:
-    log("acceleration graph already exists, leaving it unchanged")
+    sweep_nodes = enable_swept_rotation(graph_nodes)
+    log("acceleration graph already exists, swept rotation pins updated: " + str(sweep_nodes))
 else:
     for name, type_name in [("BaseSpeed", "Float"), ("Acceleration", "Float")]:
         try:
@@ -126,6 +149,7 @@ else:
 
     set_default(make_rotation, "Roll", 0.0)
     set_default(make_rotation, "Pitch", 0.0)
+    set_default(add_rotation, "bSweep", True)
 
     unreal.BlueprintEditorLibrary.compile_blueprint(blueprint)
     generated = unreal.BlueprintEditorLibrary.generated_class(blueprint)
@@ -145,5 +169,16 @@ else:
 
     unreal.EditorAssetLibrary.save_loaded_asset(blueprint)
     log("time-based acceleration graph installed")
+
+if graph_nodes or has_acceleration_vars or has_receive_tick:
+    # The existing graph branch can still change the bSweep pin. Compile and
+    # save there too so the fix is present in the asset before runtime launch.
+    generated = unreal.BlueprintEditorLibrary.generated_class(blueprint)
+    if generated:
+        cdo = generated.get_default_object()
+        cdo.set_editor_property("BaseSpeed", 50.0)
+        cdo.set_editor_property("Acceleration", 2.5)
+    unreal.BlueprintEditorLibrary.compile_blueprint(blueprint)
+    unreal.EditorAssetLibrary.save_loaded_asset(blueprint)
 
 unreal.log("[MutualNoYield][SWEEPER_ACCEL] installed")

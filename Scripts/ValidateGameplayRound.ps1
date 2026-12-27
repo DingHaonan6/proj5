@@ -52,9 +52,13 @@ foreach ($marker in @("MatchCompleteLatch", "Greater_DoubleDouble", "CompletedRo
 foreach ($marker in @("FinalWinner", "MatchState", "MATCH_COMPLETE")) {
     Require-Marker $hud $marker "HUD final settlement values"
 }
-foreach ($marker in @("BaseSpeed", "Acceleration", "ReceiveTick", "K2_AddActorLocalRotation")) {
+foreach ($marker in @("BaseSpeed", "Acceleration", "ReceiveTick", "K2_AddActorLocalRotation", "bSweep")) {
     Require-Marker $sweeper $marker "Sweeper acceleration graph"
 }
+foreach ($marker in @("OnComponentHit", "LaunchCharacter", "GetPlayerCharacter")) {
+    Require-Marker $sweeper $marker "Sweeper push graph"
+}
+$null = Require-AnyMarker $sweeper @("Multiply_VectorFloat", "SelectFloat") "Sweeper push scaling graph"
 foreach ($marker in @("IA_Crouch", "Crouch", "UnCrouch", "bCanCrouch", "NavAgentProps")) {
     Require-Marker $character $marker "Duo crouch input graph"
 }
@@ -80,6 +84,7 @@ Write-Output "[GAMEPLAY][PASS] winner/result and restart path present"
 Write-Output "[GAMEPLAY][PASS] cross-round cumulative score and final settlement path present"
 Write-Output "[GAMEPLAY][PASS] HUD settlement display marker present"
 Write-Output "[GAMEPLAY][PASS] sweeper acceleration graph present"
+Write-Output "[GAMEPLAY][PASS] sweeper collision push graph present"
 Write-Output "[GAMEPLAY][PASS] duo crouch action and CharacterMovement capability present"
 Write-Output "[GAMEPLAY][PASS] center sweeper hub present"
 Write-Output "[GAMEPLAY][PASS] ArenaDirector placed in Lvl_Ring3D"

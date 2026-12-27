@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("status", "serve", "browser", "ue", "duo", "crouch", "hud", "gameplay", "duo_capture", "polish", "material_usage", "prepare", "materials", "unlit", "geometry", "apply", "visual", "capture", "demo", "check", "director", "install_demo")]
+    [ValidateSet("status", "serve", "browser", "ue", "duo", "crouch", "p2_keyboard", "hud", "gameplay", "duo_capture", "polish", "material_usage", "prepare", "materials", "unlit", "geometry", "apply", "visual", "capture", "demo", "check", "director", "install_demo")]
     [string]$Task = "status",
     [int]$TimeoutSeconds = 120
 )
@@ -97,6 +97,12 @@ try {
         "crouch" {
             Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "InstallDuoCrouch.py") "DevInstallDuoCrouch.log" "[MutualNoYield][CROUCH] crouch installed"
             Write-Output "[DEV][PASS] installed UE duo crouch input"
+            break
+        }
+
+        "p2_keyboard" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "InstallP2Keyboard.py") "DevInstallP2Keyboard.log" "[MutualNoYield][P2_INPUT] P2 keyboard assets installed"
+            Write-Output "[DEV][PASS] installed isolated P2 keyboard assets"
             break
         }
 

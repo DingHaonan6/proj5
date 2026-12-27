@@ -32,7 +32,7 @@ if not blueprint:
 variables = [
     ("P1Eliminated", "Bool", False),
     ("P2Eliminated", "Bool", False),
-    ("EliminationHeight", "Float", -500.0),
+    ("EliminationHeight", "Float", -180.0),
     ("EliminationWinner", "String", "PENDING"),
     ("EliminationReason", "String", "FELL_OUT_OF_WORLD"),
     ("EliminationState", "String", "ROUND_OVER_ELIMINATION"),

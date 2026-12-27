@@ -1,0 +1,10 @@
+IMC_P2Keyboard=/Game/MutualNoYield/Input/IMC_P2Keyboard
+LocalPlayerIndex=1
+ControllerId=1
+Up=Up
+Down=Down
+Left=Left
+Right=Right
+Jump=Enter
+Crouch=RightShift
+Routing=IMC_Default delivery for the local duo

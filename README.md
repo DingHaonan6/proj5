@@ -44,9 +44,9 @@ powershell -ExecutionPolicy Bypass -File Scripts/ValidateBrowser.ps1
 
 要查看 UE5 画面时，打开项目后直接运行默认地图即可。当前项目没有提交打包文件，运行需要本机 UE5.9。
 
-UE5 当前优先支持两个本地手柄分别控制两个角色，按连接顺序分配给 P1 和 P2。两个手柄都可用左摇杆移动、A 跳跃、B 蹲下。P1 的 WASD 和空格键模板映射仍然保留，UE 版本暂时没有独立的 P2 键盘映射。`BP_ArenaDirector` 已提供 COUNTDOWN、ROUND_ACTIVE、ROUND_OVER_TIMEOUT、ROUND_OVER_ELIMINATION 和 MATCH_COMPLETE 状态、倒计时变量、KillZ 掉落边界、同场景重生和 `RestartRound` 重开事件。角色低于安全高度 -500 时，导演 Tick 会实时投影存活比分、掉落淘汰和胜者文本，并在三轮流程中累计 Match 分数。WorldSettings KillZ=-2000 负责最终销毁掉落角色。
+UE5 当前支持两个本地手柄分别控制两个角色，按连接顺序分配给 P1 和 P2。两个手柄都可用左摇杆移动、A 跳跃、B 蹲下。P1 的 WASD 和空格键模板映射仍然保留，P2 的方向键、Enter 和右 Shift 已加入本地输入上下文作为键盘备用方案。由于 UE5.9 的 Python 接口无法稳定地给单个 LocalPlayer 动态挂载新的 Enhanced Input 子系统，上述键盘动作会由两个本地玩家共享接收，试玩时使用 P1 手柄或 WASD 与 P2 键盘组合最稳定。`BP_ArenaDirector` 已提供 COUNTDOWN、ROUND_ACTIVE、ROUND_OVER_TIMEOUT、ROUND_OVER_ELIMINATION 和 MATCH_COMPLETE 状态、倒计时变量、KillZ 掉落边界、同场景重生和 `RestartRound` 重开事件。角色低于安全高度 -180 时，导演 Tick 会实时投影存活比分、掉落淘汰和胜者文本，并在三轮流程中累计 Match 分数。WorldSettings KillZ=-2000 负责最终销毁掉落角色。
 
-当前已知限制是 `RestartRound` 还没有绑定键盘 R 或 HUD 按钮，自动三回合链可以完成结算。掉落后的重生沿用固定回合时间链，不会在掉落同一帧立即重生。HUD 超时同步跟随当前 3 秒倒计时和 15 秒回合时序，若以后调整导演时序，需要同步调整 HUD 时间窗口。扫把已经改为 `BaseSpeed + GameTime * Acceleration` 的逐帧加速，地图中心也加入了与三根杆高度对应的可见轴心和护环。
+当前已知限制是 `RestartRound` 还没有绑定键盘 R 或 HUD 按钮，自动三回合链可以完成结算。掉落后的重生沿用固定回合时间链，不会在掉落同一帧立即重生。HUD 超时同步跟随当前 3 秒倒计时和 15 秒回合时序，若以后调整导演时序，需要同步调整 HUD 时间窗口。扫把已经改为 `BaseSpeed + GameTime * Acceleration` 的逐帧加速，杆体碰撞已启用 `OnComponentHit` 和角色推力反馈，地图中心也加入了与三根杆高度对应的可见轴心和护环。
 
 proj3 的本地双人小游戏合集原型，当前包含三个回合。
 
@@ -84,4 +84,4 @@ node Scripts/ValidateBrowserHeadless.mjs
 
 ## UE5 版操作
 
-UE5 版当前以两个手柄作为双人试玩标准。第一个连接的手柄控制 P1，第二个连接的手柄控制 P2。P1 的 WASD 和空格键仍然可用，B 键蹲下已经接入两个手柄。P2 独立键盘映射仍未接入，这是 UE5 本地多玩家键盘分发的后续工作。
+UE5 版当前以两个手柄作为双人试玩标准。第一个连接的手柄控制 P1，第二个连接的手柄控制 P2。P1 的 WASD 和空格键仍然可用，B 键蹲下已经接入两个手柄。P2 方向键、Enter 和右 Shift 已加入 UE5 输入上下文，作为键盘备用操作。UE5.9 的 Python 运行时无法稳定把新上下文只挂到 P2 LocalPlayer，因此键盘动作目前由本地双人共享输入上下文接收。

@@ -106,7 +106,7 @@ variables = [
     ("EliminationState", "String", "ROUND_OVER_ELIMINATION"),
     ("P1Eliminated", "Bool", False),
     ("P2Eliminated", "Bool", False),
-    ("EliminationHeight", "Float", -500.0),
+    ("EliminationHeight", "Float", -180.0),
     ("EliminationWinner", "String", "PENDING"),
     ("EliminationReason", "String", "FELL_OUT_OF_WORLD"),
     ("DynamicEliminationInstalled", "Bool", True),
@@ -353,7 +353,7 @@ for index, row in ((0, 980), (1, 1400)):
     connect(unreal.BlueprintEditorLibrary.find_output_pin(location, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(split, "InVec"), "player vector " + str(index))
     dropped = create_node(graph, "KismetMathLibrary.Less_IntInt", (1080, row))
     connect(unreal.BlueprintEditorLibrary.find_output_pin(split, "Z"), unreal.BlueprintEditorLibrary.find_input_pin(dropped, "A"), "KillZ check " + str(index))
-    set_pin(dropped, "B", -500.0)
+    set_pin(dropped, "B", -180.0)
     not_valid = create_node(graph, "KismetMathLibrary.Not_PreBool", (1080, row - 180))
     connect(unreal.BlueprintEditorLibrary.find_output_pin(valid, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(not_valid, "A"), "invalid pawn check " + str(index))
     drop_signal = create_node(graph, "KismetMathLibrary.BooleanOR", (1320, row - 180))

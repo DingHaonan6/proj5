@@ -41,8 +41,9 @@ def main():
         return
 
     # Keep the first playable slice intentionally simple. The cylinder is the
-    # visible floor. The cube sits inside it and supplies a generous, flat
-    # collision surface for the default third-person capsule.
+    # visible floor and the collision body uses the same circular footprint.
+    # A square collision body lets a player stand on invisible corner areas
+    # beyond the visible disk and makes falling elimination look broken.
     ensure_mesh_actor(
         "ArenaPlatform",
         "/Engine/BasicShapes/Cylinder.Cylinder",
@@ -52,9 +53,9 @@ def main():
     )
     ensure_mesh_actor(
         "ArenaPlatform_Collider",
-        "/Engine/BasicShapes/Cube.Cube",
+        "/Engine/BasicShapes/Cylinder.Cylinder",
         (0, 0, 28),
-        (9.6, 9.6, 0.28),
+        (10.0, 10.0, 0.28),
         "/Game/MutualNoYield/Materials/M_RingTeal",
     )
     ensure_mesh_actor(
@@ -84,6 +85,20 @@ def main():
             start.set_actor_location(unreal.Vector(x, y, 150), False, True)
             start.set_actor_rotation(unreal.Rotator(0, yaw, 0), False)
 
+    # Remove template spawn points so GameMode cannot select an old location
+    # outside the ring when it creates local player 1.
+    desired_starts = {"PlayerStart_Ring", "PlayerStart_Ring_P2"}
+    for actor in list(unreal.EditorLevelLibrary.get_all_level_actors()):
+        label = actor.get_actor_label()
+        if label in desired_starts:
+            continue
+        try:
+            is_player_start = isinstance(actor, unreal.PlayerStart)
+        except Exception:
+            is_player_start = actor.get_class().get_name().startswith("PlayerStart")
+        if is_player_start:
+            unreal.EditorLevelLibrary.destroy_actor(actor)
+
     # Keep the sweepers above the floor so they remain a later gameplay layer,
     # without making them part of this basic spawn-and-stand validation.
     low = find_label("Sweeper_Low_Instance")
@@ -98,7 +113,7 @@ def main():
                 # outside the new 500 cm radius platform. Center it and span
                 # the full arena so rotation can reach both players.
                 component.set_editor_property("relative_location", unreal.Vector(0, 0, 0))
-                component.set_editor_property("relative_scale3d", unreal.Vector(8.8, 0.14, 0.14))
+                component.set_editor_property("relative_scale3d", unreal.Vector(10.2, 0.26, 0.26))
                 component.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS)
                 component.set_collision_profile_name("BlockAll")
                 if sweeper == high:
