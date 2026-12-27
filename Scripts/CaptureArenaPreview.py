@@ -98,17 +98,20 @@ render_target = unreal.RenderingLibrary.create_render_target2d(
 if not render_target:
     fail("could not create render target")
 
-red_material = load_material("/Game/MutualNoYield/Materials/M_ArenaUnlitRed")
-blue_material = load_material("/Game/MutualNoYield/Materials/M_ArenaUnlitBlue")
+# Capture the same lit team materials used by the playable characters.  The
+# previous capture helper used legacy Unlit assets, so a screenshot could pass
+# the color gate while still looking like a flat blue cutout.
+red_material = load_material("/Game/MutualNoYield/Materials/M_PlayerReadableRed")
+blue_material = load_material("/Game/MutualNoYield/Materials/M_PlayerReadableBlue")
 for material_path in [
-    "/Game/MutualNoYield/Materials/M_ArenaUnlitBlue",
-    "/Game/MutualNoYield/Materials/M_ArenaUnlitCyan",
-    "/Game/MutualNoYield/Materials/M_ArenaUnlitEdge",
-    "/Game/MutualNoYield/Materials/M_ArenaUnlitNavy",
-    "/Game/MutualNoYield/Materials/M_ArenaUnlitOrange",
-    "/Game/MutualNoYield/Materials/M_ArenaUnlitPurple",
-    "/Game/MutualNoYield/Materials/M_ArenaUnlitRed",
-    "/Game/MutualNoYield/Materials/M_ArenaUnlitYellow",
+    "/Game/MutualNoYield/Materials/M_PlayerReadableBlue",
+    "/Game/MutualNoYield/Materials/M_PlayerReadableRed",
+    "/Game/MutualNoYield/Materials/M_PreviewReadableCyan",
+    "/Game/MutualNoYield/Materials/M_PreviewReadableEdge",
+    "/Game/MutualNoYield/Materials/M_PreviewBackdrop",
+    "/Game/MutualNoYield/Materials/M_PreviewReadableOrange",
+    "/Game/MutualNoYield/Materials/M_PreviewReadablePurple",
+    "/Game/MutualNoYield/Materials/M_PreviewReadableYellow",
 ]:
     material = load_material(material_path)
     try:
