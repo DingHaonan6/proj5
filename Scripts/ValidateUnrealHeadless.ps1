@@ -31,6 +31,7 @@ $arguments = @(
     "-NoSound",
     "-Multiprocess",
     '-ExecCmds="getall Pawn"',
+    '-ExecCmds="getall Actor"',
     "-ExecCmds=quit",
     "-ini:Engine:[Zen]:AutoLaunch=false",
     "-DDC=InstalledNoZenLocalFallback",
@@ -89,6 +90,12 @@ if ($pawnNames.Count -lt 2) {
     throw "Expected two runtime Pawns, found $($pawnNames.Count)"
 }
 Write-Output "[VALIDATION][PASS] Runtime Pawn count >= 2 ($($pawnNames -join ', '))"
+
+$directorMatches = [regex]::Matches($log, "PersistentLevel\.BP_ArenaDirector_C")
+if ($directorMatches.Count -lt 1 -and $log -notmatch "BP_ArenaDirector_C") {
+    throw "ArenaDirector actor was not observed in the runtime log"
+}
+Write-Output "[VALIDATION][PASS] ArenaDirector runtime actor present"
 
 if (-not (Test-Path -LiteralPath $bootstrapAsset)) {
     throw "PlayerBootstrap asset not found: $bootstrapAsset"

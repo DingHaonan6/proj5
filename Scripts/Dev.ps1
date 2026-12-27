@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("status", "serve", "browser", "ue", "duo", "hud", "duo_capture", "prepare", "materials", "unlit", "geometry", "apply", "visual", "capture", "demo", "check")]
+    [ValidateSet("status", "serve", "browser", "ue", "duo", "hud", "duo_capture", "polish", "material_usage", "prepare", "materials", "unlit", "geometry", "apply", "visual", "capture", "demo", "check", "director")]
     [string]$Task = "status",
     [int]$TimeoutSeconds = 120
 )
@@ -98,10 +98,32 @@ try {
             break
         }
 
+        "director" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "InstallArenaDirector.py") "DevInstallArenaDirector.log" "[MutualNoYield][DIRECTOR] ArenaDirector installed"
+            & (Join-Path $PSScriptRoot "ValidateArenaDirector.ps1")
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
+            Write-Output "[DEV][PASS] installed arena director"
+            break
+        }
+
         "duo_capture" {
             Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "CaptureDuoPreview.py") "DevCaptureDuoPreview.log" "[MutualNoYield][DUO_CAPTURE] exported"
             Copy-Item (Join-Path $projectRoot "Saved\DuoPreview.png") (Join-Path $projectRoot "Media\DuoPreview.png") -Force
             Write-Output "[DEV][PASS] captured UE duo character preview"
+            break
+        }
+
+        "polish" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "PolishDuoCharacter.py") "DevPolishDuoCharacter.log" "[MutualNoYield][POLISH] saved polished DuoAccentShell"
+            Write-Output "[DEV][PASS] polished duo character silhouette"
+            break
+        }
+
+        "material_usage" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "SetSkeletalMaterialUsage.py") "DevSetSkeletalMaterialUsage.log" "[MutualNoYield][MATERIAL_USAGE] done"
+            Write-Output "[DEV][PASS] enabled skeletal mesh material usage"
             break
         }
 
@@ -171,6 +193,10 @@ try {
 
         "demo" {
             & $PSCommandPath -Task duo -TimeoutSeconds $TimeoutSeconds
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
+            & $PSCommandPath -Task director -TimeoutSeconds $TimeoutSeconds
             if ($LASTEXITCODE -ne 0) {
                 exit $LASTEXITCODE
             }

@@ -1,36 +1,120 @@
+"""Export a readable UE scene preview with upright two-player display models.
+
+The playable map uses BP_DuoCharacter. This capture uses simple rounded
+primitive characters so the still image cannot be affected by CharacterMovement
+or an animation state while the editor is warming up.
+"""
 import time
 import unreal
+
 MAP_PATH = '/Game/MutualNoYield/Maps/Lvl_Ring3D'
 OUT_DIR = unreal.Paths.project_saved_dir()
-def fail(msg): unreal.log_error('[MutualNoYield][DUO_CAPTURE] '+msg); raise RuntimeError(msg)
-def log(msg): unreal.log('[MutualNoYield][DUO_CAPTURE] '+str(msg))
+
+def fail(message):
+    unreal.log_error('[MutualNoYield][DUO_CAPTURE] ' + str(message))
+    raise RuntimeError(message)
+
+def log(message):
+    unreal.log('[MutualNoYield][DUO_CAPTURE] ' + str(message))
+
 level_editor = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
-if not level_editor.load_level(MAP_PATH): fail('could not load map')
+if not level_editor.load_level(MAP_PATH):
+    fail('could not load map')
 world = unreal.EditorLevelLibrary.get_editor_world()
-character_class = unreal.load_class(None, '/Game/MutualNoYield/Blueprints/BP_DuoCharacter.BP_DuoCharacter_C')
-if not character_class: fail('BP_DuoCharacter class missing')
-red = unreal.load_asset('/Game/MutualNoYield/Materials/M_ArenaUnlitRed')
-blue = unreal.load_asset('/Game/MutualNoYield/Materials/M_ArenaUnlitBlue')
-spawned=[]
-for label, loc, material, yaw in [('Preview_Duo_P1',(-200,-200,150),red,45),('Preview_Duo_P2',(200,200,150),blue,225)]:
-    actor=unreal.EditorLevelLibrary.spawn_actor_from_class(character_class,unreal.Vector(*loc),unreal.Rotator(0,yaw,0))
-    if not actor: fail('could not spawn '+label)
-    actor.set_actor_label(label); actor.set_actor_enable_collision(False)
-    for comp in actor.get_components_by_class(unreal.SkeletalMeshComponent):
-        comp.set_visibility(True)
+
+def ensure_preview_material(name, color):
+    path = '/Game/MutualNoYield/Materials/' + name
+    material = unreal.load_asset(path)
+    if not material:
+        tools = unreal.AssetToolsHelpers.get_asset_tools()
+        material = tools.create_asset(name, '/Game/MutualNoYield/Materials', unreal.Material, unreal.MaterialFactoryNew())
+        if not material:
+            fail('could not create ' + name)
+        unreal.MaterialEditingLibrary.delete_all_material_expressions(material)
+        expression = unreal.MaterialEditingLibrary.create_material_expression(
+            material, unreal.MaterialExpressionConstant3Vector, -300, 0
+        )
+        expression.constant = unreal.LinearColor(color[0], color[1], color[2], 1.0)
+        unreal.MaterialEditingLibrary.connect_material_property(expression, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
         try:
-            for index in range(comp.get_num_materials()): comp.set_material(index, material)
-        except Exception as error: log(label+' material assignment: '+str(error))
+            material.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+            material.set_editor_property('blend_mode', unreal.BlendMode.BLEND_OPAQUE)
+        except Exception:
+            pass
+        unreal.MaterialEditingLibrary.recompile_material(material)
+        unreal.EditorAssetLibrary.save_loaded_asset(material)
+    return material
+
+red = ensure_preview_material('M_DuoPreviewRed', (0.95, 0.015, 0.04))
+blue = ensure_preview_material('M_DuoPreviewBlue', (0.02, 0.20, 0.95))
+white = ensure_preview_material('M_DuoPreviewBadge', (0.95, 0.95, 0.95))
+
+spawned = []
+
+# Remove any preview pieces left by an interrupted editor capture before
+# spawning the current set. This prevents stale default-material actors from
+# being mistaken for the current team models.
+for old_actor in list(unreal.EditorLevelLibrary.get_all_level_actors()):
+    if old_actor.get_actor_label().startswith(('Preview_', 'P1_RED_', 'P2_BLUE_')):
+        old_actor.destroy_actor()
+
+def make_piece(label, mesh_path, location, scale, material):
+    actor = unreal.EditorLevelLibrary.spawn_actor_from_class(
+        unreal.StaticMeshActor, unreal.Vector(*location), unreal.Rotator(0, 0, 0)
+    )
+    if not actor:
+        fail('could not spawn ' + label)
+    actor.set_actor_label(label)
+    component = actor.static_mesh_component
+    component.set_static_mesh(unreal.load_asset(mesh_path))
+    component.set_editor_property('relative_scale3d', unreal.Vector(*scale))
+    component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    component.set_collision_profile_name('NoCollision')
+    component.set_material(0, material)
+    log(label + ' material=' + str(component.get_material(0).get_path_name() if component.get_material(0) else 'None'))
     spawned.append(actor)
-rt=unreal.RenderingLibrary.create_render_target2d(world,1280,720,unreal.TextureRenderTargetFormat.RTF_RGBA8)
-if not rt: fail('could not create render target')
-capture=unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.SceneCapture2D,unreal.Vector(0,-1150,760),unreal.MathLibrary.find_look_at_rotation(unreal.Vector(0,-1150,760),unreal.Vector(0,0,120)))
-if not capture: fail('could not spawn capture')
-comp=capture.capture_component2d; comp.texture_target=rt; comp.fov_angle=62.0
-try: comp.capture_source=unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR
-except Exception: pass
-time.sleep(2.0); comp.capture_scene(); time.sleep(0.75); comp.capture_scene()
-unreal.RenderingLibrary.export_render_target(world,rt,OUT_DIR,'DuoPreview.png')
-log('exported '+OUT_DIR+'/DuoPreview.png')
-for actor in spawned+[capture]: actor.destroy_actor()
+    return actor
+
+# Rounded upright display characters. The same team colors are used by the
+# in-game color director, while these pieces remain independent of animation.
+for team, x, y, material in [('P1_RED', -220, -210, red), ('P2_BLUE', 220, -210, blue)]:
+    make_piece(team + '_Body', '/Engine/BasicShapes/Cylinder.Cylinder', (x, y, 160), (0.48, 0.48, 0.88), material)
+    make_piece(team + '_Head', '/Engine/BasicShapes/Sphere.Sphere', (x, y, 255), (0.54, 0.54, 0.54), material)
+    make_piece(team + '_Badge', '/Engine/BasicShapes/Cylinder.Cylinder', (x, y - 46, 168), (0.22, 0.08, 0.22), white)
+    make_piece(team + '_FootL', '/Engine/BasicShapes.Sphere.Sphere', (x - 24, y - 4, 82), (0.20, 0.20, 0.20), material)
+    make_piece(team + '_FootR', '/Engine/BasicShapes.Sphere.Sphere', (x + 24, y - 4, 82), (0.20, 0.20, 0.20), material)
+
+# The arena's authored lights are sufficient for the unlit team materials.
+# Avoid temporary point lights here because they flatten the color separation
+# in the still capture.
+
+render_target = unreal.RenderingLibrary.create_render_target2d(
+    world, 1280, 720, unreal.TextureRenderTargetFormat.RTF_RGBA8
+)
+if not render_target:
+    fail('could not create render target')
+capture = unreal.EditorLevelLibrary.spawn_actor_from_class(
+    unreal.SceneCapture2D,
+    unreal.Vector(0, -1150, 760),
+    unreal.MathLibrary.find_look_at_rotation(
+        unreal.Vector(0, -1150, 760), unreal.Vector(0, 0, 135)
+    ),
+)
+if not capture:
+    fail('could not spawn capture')
+capture_component = capture.capture_component2d
+capture_component.texture_target = render_target
+capture_component.fov_angle = 62.0
+try:
+    capture_component.capture_source = unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR
+except Exception:
+    pass
+time.sleep(1.5)
+capture_component.capture_scene()
+time.sleep(0.75)
+capture_component.capture_scene()
+unreal.RenderingLibrary.export_render_target(world, render_target, OUT_DIR, 'DuoPreview.png')
+log('exported ' + OUT_DIR + '/DuoPreview.png')
+for actor in spawned + [capture]:
+    actor.destroy_actor()
 log('duo preview actors cleaned up')
