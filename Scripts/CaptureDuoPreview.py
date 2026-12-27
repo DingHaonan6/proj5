@@ -30,19 +30,32 @@ def ensure_preview_material(name, color):
         material = tools.create_asset(name, '/Game/MutualNoYield/Materials', unreal.Material, unreal.MaterialFactoryNew())
         if not material:
             fail('could not create ' + name)
-        unreal.MaterialEditingLibrary.delete_all_material_expressions(material)
-        expression = unreal.MaterialEditingLibrary.create_material_expression(
-            material, unreal.MaterialExpressionConstant3Vector, -300, 0
-        )
-        expression.constant = unreal.LinearColor(color[0], color[1], color[2], 1.0)
-        unreal.MaterialEditingLibrary.connect_material_property(expression, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
-        try:
-            material.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
-            material.set_editor_property('blend_mode', unreal.BlendMode.BLEND_OPAQUE)
-        except Exception:
-            pass
-        unreal.MaterialEditingLibrary.recompile_material(material)
-        unreal.EditorAssetLibrary.save_loaded_asset(material)
+    # Rebuild the legacy display assets as lit materials.  The old helper used
+    # Emissive/Unlit, which made the character preview look flat even though
+    # the arena itself had been upgraded to a lit toy-like material pass.
+    unreal.MaterialEditingLibrary.delete_all_material_expressions(material)
+    base = unreal.MaterialEditingLibrary.create_material_expression(
+        material, unreal.MaterialExpressionConstant3Vector, -300, 0
+    )
+    base.constant = unreal.LinearColor(color[0], color[1], color[2], 1.0)
+    unreal.MaterialEditingLibrary.connect_material_property(base, '', unreal.MaterialProperty.MP_BASE_COLOR)
+    roughness = unreal.MaterialEditingLibrary.create_material_expression(
+        material, unreal.MaterialExpressionConstant, -300, 100
+    )
+    roughness.r = 0.28
+    unreal.MaterialEditingLibrary.connect_material_property(roughness, '', unreal.MaterialProperty.MP_ROUGHNESS)
+    specular = unreal.MaterialEditingLibrary.create_material_expression(
+        material, unreal.MaterialExpressionConstant, -300, 140
+    )
+    specular.r = 0.52
+    unreal.MaterialEditingLibrary.connect_material_property(specular, '', unreal.MaterialProperty.MP_SPECULAR)
+    try:
+        material.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
+        material.set_editor_property('blend_mode', unreal.BlendMode.BLEND_OPAQUE)
+    except Exception:
+        pass
+    unreal.MaterialEditingLibrary.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
     return material
 
 red = ensure_preview_material('M_DuoPreviewRed', (0.95, 0.015, 0.04))
@@ -84,9 +97,7 @@ for team, x, y, material in [('P1_RED', -220, -210, red), ('P2_BLUE', 220, -210,
     make_piece(team + '_FootL', '/Engine/BasicShapes.Sphere.Sphere', (x - 24, y - 4, 82), (0.20, 0.20, 0.20), material)
     make_piece(team + '_FootR', '/Engine/BasicShapes.Sphere.Sphere', (x + 24, y - 4, 82), (0.20, 0.20, 0.20), material)
 
-# The arena's authored lights are sufficient for the unlit team materials.
-# Avoid temporary point lights here because they flatten the color separation
-# in the still capture.
+# The arena's authored lights are reused here so the capture matches gameplay.
 
 render_target = unreal.RenderingLibrary.create_render_target2d(
     world, 1280, 720, unreal.TextureRenderTargetFormat.RTF_RGBA8
