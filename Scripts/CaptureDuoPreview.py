@@ -61,6 +61,7 @@ def ensure_preview_material(name, color):
 red = ensure_preview_material('M_DuoPreviewRed', (0.95, 0.015, 0.04))
 blue = ensure_preview_material('M_DuoPreviewBlue', (0.02, 0.20, 0.95))
 white = ensure_preview_material('M_DuoPreviewBadge', (0.95, 0.95, 0.95))
+visor = ensure_preview_material('M_DuoPreviewVisor', (0.012, 0.018, 0.035))
 
 spawned = []
 
@@ -93,6 +94,7 @@ def make_piece(label, mesh_path, location, scale, material):
 for team, x, y, material in [('P1_RED', -220, -210, red), ('P2_BLUE', 220, -210, blue)]:
     make_piece(team + '_Body', '/Engine/BasicShapes/Cylinder.Cylinder', (x, y, 160), (0.48, 0.48, 0.88), material)
     make_piece(team + '_Head', '/Engine/BasicShapes/Sphere.Sphere', (x, y, 255), (0.54, 0.54, 0.54), material)
+    make_piece(team + '_Visor', '/Engine/BasicShapes/Sphere.Sphere', (x, y - 46, 260), (0.28, 0.08, 0.16), visor)
     make_piece(team + '_Badge', '/Engine/BasicShapes/Cylinder.Cylinder', (x, y - 46, 168), (0.22, 0.08, 0.22), white)
     make_piece(team + '_FootL', '/Engine/BasicShapes.Sphere.Sphere', (x - 24, y - 4, 82), (0.20, 0.20, 0.20), material)
     make_piece(team + '_FootR', '/Engine/BasicShapes.Sphere.Sphere', (x + 24, y - 4, 82), (0.20, 0.20, 0.20), material)
