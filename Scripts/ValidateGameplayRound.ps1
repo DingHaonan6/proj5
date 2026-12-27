@@ -34,6 +34,9 @@ $map = Read-AssetText $mapPath
 foreach ($marker in @("P1Score", "P2Score", "RoundResult", "RoundActive", "RestartRound", "OpenLevel")) {
     Require-Marker $director $marker "ArenaDirector"
 }
+foreach ($marker in @("ReceiveTick", "DynamicEliminationInstalled", "SelectInt", "SelectString")) {
+    Require-Marker $director $marker "ArenaDirector dynamic elimination graph"
+}
 $null = Require-AnyMarker $director @("PrintString", "ROUND_OVER", "ROUND_RESULT") "ArenaDirector settlement path"
 $null = Require-AnyMarker ($director + $character + $map) @("EliminationHeight", "FallThreshold", "DropThreshold", "KillZ", "P1Eliminated", "P2Eliminated", "Eliminated", "Elimination", "OutOfBounds", "Fell", "Dropped") "drop elimination path"
 $null = Require-AnyMarker ($director + $hud) @("Winner", "RoundWinner", "P1Won", "P2Won", "ROUND_OVER", "ROUND_RESULT", "RoundResult") "winner/result path"

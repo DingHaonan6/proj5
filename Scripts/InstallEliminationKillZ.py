@@ -21,10 +21,10 @@ if not world:
     fail("could not get editor world")
 world_settings = world.get_world_settings()
 try:
-    world_settings.set_editor_property("kill_z", -500.0)
+    world_settings.set_editor_property("kill_z", -2000.0)
 except Exception as error:
     fail("could not set WorldSettings KillZ: " + str(error))
-log("WorldSettings KillZ=-500.0")
+log("WorldSettings KillZ=-2000.0")
 
 blueprint = unreal.load_asset(BP_PATH)
 if not blueprint:

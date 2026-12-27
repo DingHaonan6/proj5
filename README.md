@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File Scripts/ValidateBrowser.ps1
 
 要查看 UE5 画面时，打开项目后直接运行默认地图即可。当前项目没有提交打包文件，运行需要本机 UE5.9。
 
-UE5 当前支持两个本地手柄分别控制两个角色。模板输入也保留了 P1 的键盘移动和跳跃映射。`BP_ArenaDirector` 已提供 COUNTDOWN、ROUND_ACTIVE、ROUND_OVER_TIMEOUT、ROUND_OVER_ELIMINATION 状态、倒计时变量、KillZ 掉落边界和 `RestartRound` 重开事件。HUD 已显示比分与结算字段，实时分数绑定仍需要下一轮接入。
+UE5 当前支持两个本地手柄分别控制两个角色。模板输入也保留了 P1 的键盘移动和跳跃映射。`BP_ArenaDirector` 已提供 COUNTDOWN、ROUND_ACTIVE、ROUND_OVER_TIMEOUT、ROUND_OVER_ELIMINATION 状态、倒计时变量、KillZ 掉落边界和 `RestartRound` 重开事件。角色低于安全高度 -500 时，导演 Tick 和 HUD 会实时投影存活比分、掉落淘汰和胜者文本，WorldSettings KillZ=-2000 负责最终销毁掉落角色。
 
 proj3 的本地双人小游戏合集原型，当前包含三个回合。
 
