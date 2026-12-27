@@ -13,14 +13,21 @@ def get_actor(label):
     return None
 
 
-def make_lit_material(name, color):
+def make_lit_material(name, color, metallic=0.08, roughness_value=0.32):
+    """Rebuild the small procedural material so the visual pass is deterministic.
+
+    Older runs could leave an unlit asset with the same name.  Returning early
+    for an existing asset made later captures inherit that flat material.  The
+    materials are tiny and cheap to rebuild, so always replacing their graph is
+    safer and keeps the arena readable under the current light rig.
+    """
     path = MATERIAL_DIR + "/" + name
     material = unreal.load_asset(path)
-    if material:
-        return material
     if not material:
         tools = unreal.AssetToolsHelpers.get_asset_tools()
         material = tools.create_asset(name, MATERIAL_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    if not material:
+        return None
     unreal.MaterialEditingLibrary.delete_all_material_expressions(material)
     base = unreal.MaterialEditingLibrary.create_material_expression(
         material, unreal.MaterialExpressionConstant3Vector, -300, 0
@@ -30,13 +37,39 @@ def make_lit_material(name, color):
     roughness = unreal.MaterialEditingLibrary.create_material_expression(
         material, unreal.MaterialExpressionConstant, -300, 100
     )
-    roughness.r = 0.42
+    roughness.r = roughness_value
     unreal.MaterialEditingLibrary.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
     specular = unreal.MaterialEditingLibrary.create_material_expression(
         material, unreal.MaterialExpressionConstant, -300, 140
     )
     specular.r = 0.52
     unreal.MaterialEditingLibrary.connect_material_property(specular, "", unreal.MaterialProperty.MP_SPECULAR)
+    metallic_expression = unreal.MaterialEditingLibrary.create_material_expression(
+        material, unreal.MaterialExpressionConstant, -300, 180
+    )
+    metallic_expression.r = metallic
+    unreal.MaterialEditingLibrary.connect_material_property(
+        metallic_expression, "", unreal.MaterialProperty.MP_METALLIC
+    )
+    # A restrained clear coat provides the soft toy-like highlight expected on
+    # the bean shells and sweepers without turning the whole arena into chrome.
+    try:
+        clear_coat = unreal.MaterialEditingLibrary.create_material_expression(
+            material, unreal.MaterialExpressionConstant, -300, 220
+        )
+        clear_coat.r = 0.22
+        unreal.MaterialEditingLibrary.connect_material_property(
+            clear_coat, "", unreal.MaterialProperty.MP_CLEAR_COAT
+        )
+        clear_coat_roughness = unreal.MaterialEditingLibrary.create_material_expression(
+            material, unreal.MaterialExpressionConstant, -300, 260
+        )
+        clear_coat_roughness.r = 0.18
+        unreal.MaterialEditingLibrary.connect_material_property(
+            clear_coat_roughness, "", unreal.MaterialProperty.MP_CLEAR_COAT_ROUGHNESS
+        )
+    except Exception as error:
+        unreal.log_warning("[MutualNoYield][VISUALS] clear coat property unavailable: " + str(error))
     glow = unreal.MaterialEditingLibrary.create_material_expression(
         material, unreal.MaterialExpressionConstant3Vector, -300, 200
     )
@@ -80,8 +113,10 @@ def assign(label, material, cast_shadow=True):
         return
     component = actor.get_component_by_class(unreal.StaticMeshComponent)
     if component:
-        if not component.get_material(0):
-            component.set_material(0, material)
+        # Always replace the template material.  Keeping an existing template
+        # slot was the reason the saved map could still render as a flat blue
+        # slice after this visual pass had run.
+        component.set_material(0, material)
         component.set_editor_property("cast_shadow", cast_shadow)
 
 
@@ -100,8 +135,7 @@ def ensure_mesh(label, mesh_path, location, scale, material):
     component.set_editor_property("cast_shadow", True)
     component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     component.set_collision_profile_name("NoCollision")
-    if not component.get_material(0):
-        component.set_material(0, material)
+    component.set_material(0, material)
     return actor
 
 
@@ -120,8 +154,7 @@ def ensure_backdrop(material):
     component.set_editor_property("cast_shadow", False)
     component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     component.set_collision_profile_name("NoCollision")
-    if not component.get_material(0):
-        component.set_material(0, material)
+    component.set_material(0, material)
 
 
 def ensure_light(label, light_class, location, rotation, intensity, cast_shadows, color=None):
@@ -146,14 +179,15 @@ level_editor = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 if not level_editor.load_level(MAP_PATH):
     raise RuntimeError("could not load arena map")
 
-cyan = make_lit_material("M_PreviewReadableCyan", (0.02, 0.70, 0.88))
-edge = make_lit_material("M_PreviewReadableEdge", (0.02, 0.16, 0.32))
-orange = make_lit_material("M_PreviewReadableOrange", (1.0, 0.18, 0.02))
-purple = make_lit_material("M_PreviewReadablePurple", (0.42, 0.05, 1.0))
-yellow = make_lit_material("M_PreviewReadableYellow", (1.0, 0.82, 0.02))
-red = make_lit_material("M_PlayerReadableRed", (0.95, 0.02, 0.08))
-blue = make_lit_material("M_PlayerReadableBlue", (0.02, 0.20, 1.0))
-navy = make_emissive_material("M_PreviewBackdrop", (0.028, 0.075, 0.24))
+cyan = make_lit_material("M_PreviewReadableCyan", (0.02, 0.70, 0.88), metallic=0.04, roughness_value=0.30)
+edge = make_lit_material("M_PreviewReadableEdge", (0.02, 0.16, 0.32), metallic=0.18, roughness_value=0.26)
+orange = make_lit_material("M_PreviewReadableOrange", (1.0, 0.18, 0.02), metallic=0.06, roughness_value=0.28)
+purple = make_lit_material("M_PreviewReadablePurple", (0.42, 0.05, 1.0), metallic=0.08, roughness_value=0.30)
+yellow = make_lit_material("M_PreviewReadableYellow", (1.0, 0.82, 0.02), metallic=0.04, roughness_value=0.28)
+red = make_lit_material("M_PlayerReadableRed", (0.95, 0.02, 0.08), metallic=0.05, roughness_value=0.25)
+blue = make_lit_material("M_PlayerReadableBlue", (0.02, 0.20, 1.0), metallic=0.05, roughness_value=0.25)
+# A dark indigo backdrop gives depth while preserving the red/blue team colors.
+navy = make_lit_material("M_PreviewBackdrop", (0.025, 0.035, 0.085), metallic=0.0, roughness_value=0.60)
 
 assign("ArenaPlatform", cyan)
 assign("ArenaPlatform_Collider", edge)
@@ -167,8 +201,15 @@ for sweeper_label in ["Sweeper_Low_Instance", "Sweeper_Mid_Instance", "Sweeper_H
         sweeper_component = sweeper.get_component_by_class(unreal.StaticMeshComponent)
         if sweeper_component:
             sweeper_component.set_editor_property("relative_location", unreal.Vector(0, 0, 0))
-            sweeper_component.set_editor_property("relative_scale3d", unreal.Vector(8.8, 0.14, 0.14))
+            # Keep the gameplay-approved sweepers thick and long.  This script
+            # may run after the collision installer, so it must not silently
+            # restore the old thin visual-only dimensions.
+            sweeper_component.set_editor_property("relative_scale3d", unreal.Vector(10.2, 0.26, 0.26))
 ensure_mesh("ArenaOuterBase", "/Engine/BasicShapes/Cylinder.Cylinder", (0, 0, 8), (11.6, 11.6, 0.14), purple)
+# A broad, non-colliding world plate gives the oblique camera a readable
+# horizon and color separation when a bean falls off the ring.  It is placed
+# well below the kill zone, so it cannot prevent elimination or catch players.
+ensure_mesh("ArenaWorldBase", "/Engine/BasicShapes/Cylinder.Cylinder", (0, 0, -180), (30.0, 30.0, 0.36), navy)
 ensure_mesh("ArenaStartPad_P1", "/Engine/BasicShapes/Cylinder.Cylinder", (-200, -200, 72), (1.9, 1.9, 0.10), red)
 ensure_mesh("ArenaStartPad_P2", "/Engine/BasicShapes/Cylinder.Cylinder", (200, 200, 72), (1.9, 1.9, 0.10), blue)
 for start_label, start_location, start_yaw in [
@@ -184,6 +225,7 @@ protected = {
     "ArenaPlatform_Collider",
     "ArenaRim",
     "ArenaOuterBase",
+    "ArenaWorldBase",
     "ArenaStartPad_P1",
     "ArenaStartPad_P2",
     "Sweeper_Low_Instance",
@@ -196,14 +238,13 @@ for actor in unreal.EditorLevelLibrary.get_all_level_actors():
         continue
     component = actor.get_component_by_class(unreal.StaticMeshComponent)
     if component:
-        if not component.get_material(0):
-            component.set_material(0, yellow)
+        component.set_material(0, yellow)
         component.set_editor_property("cast_shadow", True)
 
 ensure_backdrop(navy)
-ensure_light("Arena_Fill", unreal.PointLight, (0, -500, 1000), (0, 0, 0), 260.0, False, (255, 255, 255, 255))
-ensure_light("Arena_Fill_Directional", unreal.DirectionalLight, (0, -400, 900), (-55, -35, 0), 0.85, False, (255, 255, 255, 255))
-ensure_light("Arena_RimLight", unreal.PointLight, (0, -850, 520), (0, 0, 0), 260.0, False, (255, 255, 255, 255))
+ensure_light("Arena_Fill", unreal.PointLight, (0, -500, 1000), (0, 0, 0), 1400.0, False, (255, 248, 238, 255))
+ensure_light("Arena_Fill_Directional", unreal.DirectionalLight, (0, -400, 900), (-55, -35, 0), 1.25, False, (255, 248, 230, 255))
+ensure_light("Arena_RimLight", unreal.PointLight, (0, -850, 520), (0, 0, 0), 1100.0, False, (120, 190, 255, 255))
 
 for actor in list(unreal.EditorLevelLibrary.get_all_level_actors()):
     if actor.get_actor_label().startswith("OuterAccent_"):
@@ -228,8 +269,8 @@ for actor in unreal.EditorLevelLibrary.get_all_level_actors():
     if label == "Arena_Sun":
         component = actor.get_component_by_class(unreal.DirectionalLightComponent)
         if component:
-            component.set_editor_property("intensity", 1.0)
-            component.set_editor_property("light_color", unreal.Color(255, 255, 255, 255))
+            component.set_editor_property("intensity", 4.0)
+            component.set_editor_property("light_color", unreal.Color(255, 215, 185, 255))
             component.set_editor_property("cast_shadows", True)
     elif label == "Arena_Sky":
         component = actor.get_component_by_class(unreal.SkyLightComponent)

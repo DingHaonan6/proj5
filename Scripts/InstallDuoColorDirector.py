@@ -31,12 +31,14 @@ if not graph_nodes:
     duration_pin = unreal.BlueprintEditorLibrary.find_input_pin(delay_node, 'Duration')
     if duration_pin: unreal.BlueprintGraphPinLibrary.set_pin_value(duration_pin, '0.35')
     previous_exec = unreal.BlueprintEditorLibrary.find_then_pin(delay_node)
-    for index, material_path in [(0, '/Game/MutualNoYield/Materials/M_ArenaUnlitRed'), (1, '/Game/MutualNoYield/Materials/M_ArenaUnlitBlue')]:
+    # Use the lit team materials.  The old unlit assets made the character
+    # shells read as one flat blue shape under the new arena light rig.
+    for index, material_path in [(0, '/Game/MutualNoYield/Materials/M_PlayerReadableRed'), (1, '/Game/MutualNoYield/Materials/M_PlayerReadableBlue')]:
         pc = unreal.BlueprintEditorLibrary.create_node_from_reference(graph, 'GameplayStatics.GetPlayerController', unreal.Vector2D(520, index * 260))
         character = unreal.BlueprintEditorLibrary.create_node_from_reference(graph, 'GameplayStatics.GetPlayerCharacter', unreal.Vector2D(760, index * 260))
         component = unreal.BlueprintEditorLibrary.create_node_from_reference(graph, 'Actor.GetComponentByClass', unreal.Vector2D(980, index * 260))
         set_material = unreal.BlueprintEditorLibrary.create_node_from_reference(graph, 'PrimitiveComponent.SetMaterial', unreal.Vector2D(1240, index * 260))
-        print_node = unreal.BlueprintEditorLibrary.create_node_from_reference(graph, 'KismetSystemLibrary.PrintString', unreal.Vector2D(1510, index * 260))
+        print_node = unreal.BlueprintEditorLibrary.create_node_from_reference(graph, 'KismetSystemLibrary.PrintString', unreal.Vector2D(1860, index * 420))
         log('player ' + str(index) + ' nodes pc=' + str(pc) + ' character=' + str(character) + ' component=' + str(component) + ' set=' + str(set_material))
         if not pc or not character or not component or not set_material or not print_node: fail('could not create color graph nodes for player ' + str(index))
         idx_pin = unreal.BlueprintEditorLibrary.find_input_pin(pc, 'PlayerIndex')
@@ -55,12 +57,65 @@ if not graph_nodes:
         if material_pin: unreal.BlueprintGraphPinLibrary.set_pin_value(material_pin, material_path)
         message_pin = unreal.BlueprintEditorLibrary.find_input_pin(print_node, 'InString')
         if message_pin: unreal.BlueprintGraphPinLibrary.set_pin_value(message_pin, 'DUO_COLOR_APPLIED_P' + str(index + 1))
-        if not unreal.BlueprintGraphPinLibrary.try_create_connection(unreal.BlueprintEditorLibrary.find_then_pin(set_material), unreal.BlueprintEditorLibrary.find_execute_pin(print_node)):
-            fail('could not connect color confirmation print ' + str(index))
         execute_pin = unreal.BlueprintEditorLibrary.find_execute_pin(set_material)
         log('execution player ' + str(index) + ' previous=' + str(previous_exec) + ' prev_name=' + str(previous_exec.get_pin_name() if previous_exec else 'None') + ' execute=' + str(execute_pin) + ' exec_name=' + str(execute_pin.get_pin_name() if execute_pin else 'None') + ' then=' + str(unreal.BlueprintEditorLibrary.find_then_pin(set_material)))
         if not unreal.BlueprintGraphPinLibrary.try_create_connection(previous_exec, execute_pin):
             fail('could not connect execution for player ' + str(index))
+        previous_exec = unreal.BlueprintEditorLibrary.find_then_pin(set_material)
+
+        # The rounded bean silhouette is made from StaticMeshComponents.  A
+        # skeletal-only material assignment leaves those shells cyan, so set
+        # all tagged shell pieces to the same team material at runtime.  The
+        # tag lookup is per character and does not rely on component ordering.
+        for shell_index, shell_tag in enumerate(('DuoBeanBody', 'DuoBeanHead', 'DuoAccentShell')):
+            shell_component = unreal.BlueprintEditorLibrary.create_node_from_reference(
+                graph, 'Actor.GetComponentByTag', unreal.Vector2D(1020, index * 420 + shell_index * 120)
+            )
+            shell_set = unreal.BlueprintEditorLibrary.create_node_from_reference(
+                graph, 'PrimitiveComponent.SetMaterial', unreal.Vector2D(1400, index * 420 + shell_index * 120)
+            )
+            if not shell_component or not shell_set:
+                log('shell tag node unavailable for ' + shell_tag + ', player ' + str(index))
+                continue
+            if not unreal.BlueprintGraphPinLibrary.try_create_connection(
+                unreal.BlueprintEditorLibrary.find_output_pin(character, 'ReturnValue'),
+                unreal.BlueprintEditorLibrary.find_self_pin(shell_component),
+            ):
+                log('could not connect shell lookup target ' + shell_tag + ' player ' + str(index))
+            class_pin = unreal.BlueprintEditorLibrary.find_input_pin(shell_component, 'ComponentClass')
+            if class_pin:
+                unreal.BlueprintGraphPinLibrary.set_pin_value(class_pin, '/Script/Engine.StaticMeshComponent')
+            tag_pin = unreal.BlueprintEditorLibrary.find_input_pin(shell_component, 'Tag')
+            if not tag_pin:
+                tag_pin = unreal.BlueprintEditorLibrary.find_input_pin(shell_component, 'ComponentTag')
+            if tag_pin:
+                unreal.BlueprintGraphPinLibrary.set_pin_value(tag_pin, shell_tag)
+            if not unreal.BlueprintGraphPinLibrary.try_create_connection(
+                unreal.BlueprintEditorLibrary.find_output_pin(shell_component, 'ReturnValue'),
+                unreal.BlueprintEditorLibrary.find_self_pin(shell_set),
+            ):
+                log('could not connect shell material target ' + shell_tag + ' player ' + str(index))
+            element_pin = unreal.BlueprintEditorLibrary.find_input_pin(shell_set, 'ElementIndex')
+            if element_pin:
+                unreal.BlueprintGraphPinLibrary.set_pin_value(element_pin, '0')
+            material_pin = unreal.BlueprintEditorLibrary.find_input_pin(shell_set, 'Material')
+            if material_pin:
+                unreal.BlueprintGraphPinLibrary.set_pin_value(material_pin, material_path)
+            if not unreal.BlueprintGraphPinLibrary.try_create_connection(
+                previous_exec, unreal.BlueprintEditorLibrary.find_execute_pin(shell_set)
+            ):
+                log('could not sequence shell material ' + shell_tag + ' player ' + str(index))
+            previous_exec = unreal.BlueprintEditorLibrary.find_then_pin(shell_set)
+
+        message_pin = unreal.BlueprintEditorLibrary.find_input_pin(print_node, 'InString')
+        if message_pin:
+            unreal.BlueprintGraphPinLibrary.set_pin_value(
+                message_pin, 'DUO_COLOR_APPLIED_P' + str(index + 1) + '_SHELLS'
+            )
+        if not unreal.BlueprintGraphPinLibrary.try_create_connection(
+            previous_exec, unreal.BlueprintEditorLibrary.find_execute_pin(print_node)
+        ):
+            fail('could not connect color confirmation print ' + str(index))
         previous_exec = unreal.BlueprintEditorLibrary.find_then_pin(print_node)
 else:
     log('color graph already exists, leaving it unchanged')
