@@ -208,12 +208,16 @@ ensure_light("Arena_RimLight", unreal.PointLight, (0, -850, 520), (0, 0, 0), 260
 for actor in list(unreal.EditorLevelLibrary.get_all_level_actors()):
     if actor.get_actor_label().startswith("OuterAccent_"):
         unreal.EditorLevelLibrary.destroy_actor(actor)
+# Keep the decorative spheres in a separate perimeter band. They are visual
+# markers only and must stay well outside the ring's playable deck and spawn
+# envelopes.
+decoration_radius = 1050.0
 for index in range(8):
     angle = math.radians(index * 45.0)
     ensure_mesh(
         "ArenaBumper_{:02d}".format(index),
         "/Engine/BasicShapes/Sphere.Sphere",
-        (440.0 * math.cos(angle), 440.0 * math.sin(angle), 105.0),
+        (decoration_radius * math.cos(angle), decoration_radius * math.sin(angle), 260.0),
         (0.62, 0.62, 0.62),
         yellow,
     )

@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("status", "serve", "browser", "ue", "duo", "hud", "gameplay", "duo_capture", "polish", "material_usage", "prepare", "materials", "unlit", "geometry", "apply", "visual", "capture", "demo", "check", "director")]
+    [ValidateSet("status", "serve", "browser", "ue", "duo", "hud", "gameplay", "duo_capture", "polish", "material_usage", "prepare", "materials", "unlit", "geometry", "apply", "visual", "capture", "demo", "check", "director", "install_demo")]
     [string]$Task = "status",
     [int]$TimeoutSeconds = 120
 )
@@ -120,6 +120,12 @@ try {
             break
         }
 
+        "install_demo" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "InstallPlayableDemo.py") "DevInstallPlayableDemo.log" "[MutualNoYield][INSTALL] complete playable demo installed"
+            Write-Output "[DEV][PASS] installed UE playable demo in one editor session"
+            break
+        }
+
         "duo_capture" {
             Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "CaptureDuoPreview.py") "DevCaptureDuoPreview.log" "[MutualNoYield][DUO_CAPTURE] exported"
             Copy-Item (Join-Path $projectRoot "Saved\DuoPreview.png") (Join-Path $projectRoot "Media\DuoPreview.png") -Force
@@ -212,15 +218,7 @@ try {
         }
 
         "demo" {
-            & $PSCommandPath -Task duo -TimeoutSeconds $TimeoutSeconds
-            if ($LASTEXITCODE -ne 0) {
-                exit $LASTEXITCODE
-            }
-            & $PSCommandPath -Task director -TimeoutSeconds $TimeoutSeconds
-            if ($LASTEXITCODE -ne 0) {
-                exit $LASTEXITCODE
-            }
-            & $PSCommandPath -Task hud -TimeoutSeconds $TimeoutSeconds
+            & $PSCommandPath -Task install_demo -TimeoutSeconds $TimeoutSeconds
             if ($LASTEXITCODE -ne 0) {
                 exit $LASTEXITCODE
             }

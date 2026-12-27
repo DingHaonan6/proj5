@@ -31,11 +31,20 @@ $hud = Read-AssetText $hudPath
 $character = Read-AssetText $characterPath
 $map = Read-AssetText $mapPath
 
-foreach ($marker in @("P1Score", "P2Score", "RoundResult", "RoundActive", "RestartRound", "OpenLevel")) {
+foreach ($marker in @("P1Score", "P2Score", "RoundResult", "RoundActive", "RestartRound", "RestartPlayer", "MatchP1Score", "MatchP2Score", "CompletedRounds", "FinalWinner", "MatchState")) {
     Require-Marker $director $marker "ArenaDirector"
 }
 foreach ($marker in @("ReceiveTick", "DynamicEliminationInstalled", "SelectInt", "SelectString")) {
     Require-Marker $director $marker "ArenaDirector dynamic elimination graph"
+}
+foreach ($marker in @("RoundActive", "RoundNumber", "RestartPlayer")) {
+    Require-Marker $director $marker "ArenaDirector active-round guard"
+}
+foreach ($marker in @("MatchCompleteLatch", "Greater_DoubleDouble", "CompletedRounds")) {
+    Require-Marker $hud $marker "HUD timeout synchronization path"
+}
+foreach ($marker in @("FinalWinner", "MatchState", "MATCH_COMPLETE")) {
+    Require-Marker $hud $marker "HUD final settlement values"
 }
 $null = Require-AnyMarker $director @("PrintString", "ROUND_OVER", "ROUND_RESULT") "ArenaDirector settlement path"
 $null = Require-AnyMarker ($director + $character + $map) @("EliminationHeight", "FallThreshold", "DropThreshold", "KillZ", "P1Eliminated", "P2Eliminated", "Eliminated", "Elimination", "OutOfBounds", "Fell", "Dropped") "drop elimination path"
@@ -51,6 +60,7 @@ Require-Marker $map "KillZ" "Ring map drop boundary"
 Write-Output "[GAMEPLAY][PASS] score variables and live score path"
 Write-Output "[GAMEPLAY][PASS] drop elimination marker present"
 Write-Output "[GAMEPLAY][PASS] winner/result and restart path present"
+Write-Output "[GAMEPLAY][PASS] cross-round cumulative score and final settlement path present"
 Write-Output "[GAMEPLAY][PASS] HUD settlement display marker present"
 Write-Output "[GAMEPLAY][PASS] ArenaDirector placed in Lvl_Ring3D"
 Write-Output "[GAMEPLAY][PASS] WorldSettings KillZ drop boundary present"

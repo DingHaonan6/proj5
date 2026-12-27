@@ -12,7 +12,7 @@ foreach ($marker in @(
     "RoundState", "RoundTimeRemaining", "P1Score", "P2Score", "RoundActive",
     "RoundNumber", "RoundResult", "CountdownDuration", "RoundDuration",
     "K2Node_VariableSet", "KismetSystemLibrary", "Delay", "ReceiveBeginPlay",
-    "ROUND_COUNTDOWN", "ROUND_ACTIVE", "ROUND_OVER_TIMEOUT", "ROUND_OVER_ELIMINATION", "P1Eliminated", "P2Eliminated", "EliminationHeight", "EliminationWinner", "EliminationReason", "DynamicEliminationInstalled", "ReceiveTick", "SelectInt", "SelectString", "RestartRound", "OpenLevel"
+    "ROUND_COUNTDOWN", "ROUND_ACTIVE", "ROUND_OVER_TIMEOUT", "ROUND_OVER_ELIMINATION", "P1Eliminated", "P2Eliminated", "EliminationHeight", "EliminationWinner", "EliminationReason", "DynamicEliminationInstalled", "ReceiveTick", "SelectInt", "SelectString", "RestartRound", "RestartPlayer", "MatchP1Score", "MatchP2Score", "CompletedRounds", "FinalWinner", "MatchState"
 )) {
     if ($assetText -notlike "*$marker*") { throw "ArenaDirector missing marker [$marker]" }
 }

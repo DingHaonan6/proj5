@@ -24,12 +24,24 @@
 - UE 地图检测报告为 0 个错误、0 个警告
 - `PlayerBootstrap` 蓝图已经安装到地图，BeginPlay 会调用 `GameplayStatics.CreatePlayer`，ControllerId 为 1
 - `BP_PlayerBootstrap.uasset` 静态包含 `ReceiveBeginPlay`、`GameplayStatics`、`CreatePlayer`、`ControllerId` 和 `bSpawnPlayerController` 节点信息
+- 最新集中安装日志 `Saved/Logs/DevInstallPlayableDemo.log` 通过，四个安装步骤在同一编辑器进程内完成，Blueprint 错误数为 0，常量默认值警告数为 0
+- `BP_ArenaDirector` 的掉落提交已经加上 `RoundActive` 门控，启动和重生时的无效 Pawn 不会提交回合
+- `BP_ArenaHUD` 的单条 `ReceiveDrawHUD` 链包含固定回合时序的超时提交、跨回合比分、最终胜者和 `MATCH_COMPLETE` 状态显示
+- `ValidateGameplayRound.ps1` 已增加 HUD 超时同步、最终结算值和导演活动回合守卫检查
 
 ## 尚未完全确认
 
 - 预览图是编辑器 SceneCapture 视角，尚未替代玩家实际运行时的最终跟随镜头
 - `Media/DuoPreview.png` 是隐藏 SceneCapture 导出的双人场景截图，使用红蓝圆柱与球体组合的静态展示代理来保证站立姿态和颜色可辨。UE 运行时角色仍沿用模板 Quinn 骨骼模型
-- 浏览器版已经有三回合、计分、结算和键盘/手柄输入。UE 版当前完成双人生成、角色控制基础、动态回合状态导演、HUD 计时显示、旋转扫把和可碰撞场景。UE 地图使用 WorldSettings KillZ=-2000 作为最终销毁边界，导演 Tick 和 HUD 在角色低于安全高度 -500 时更新存活比分、淘汰字段和胜者文本。跨回合累计比分仍需要后续加强
+- 浏览器版和 UE 版都具备三回合、计分和结算状态。UE 版完成双人生成、角色控制基础、动态回合状态导演、HUD 计时显示、旋转扫把和可碰撞场景。UE 地图使用 WorldSettings KillZ=-2000 作为最终销毁边界，导演 Tick 在角色低于安全高度 -500 时更新存活比分、淘汰字段和胜者文本。三轮在同一关卡内重生玩家，MatchP1Score、MatchP2Score、CompletedRounds、FinalWinner 和 MatchState 由导演维护
+
+## 当前已知限制
+
+- UE 三根扫把目前使用固定 `RotationRate=50`，还没有把速度随时间逐步提高接入运行时
+- `RestartRound` 还是导演自定义事件，尚未绑定键盘 R 或 HUD 重开按钮。自动三回合流程可以完成
+- 掉落后的下一回合仍沿用固定回合时间链，重生不会在掉落的同一帧立即发生
+- HUD 的超时同步依据当前导演的固定 3 秒倒计时和 15 秒回合时序实现，没有直接 Cast 到 `BP_ArenaDirector`。如果以后调整导演时序，需要同步修改 HUD 的三个时间窗口
+- 装饰球移动到外围后尚未重新启动 UE 执行完整视觉验证，当前依据是保存日志、静态包检查和本次运行证据
 
 ## 环境阻塞
 
