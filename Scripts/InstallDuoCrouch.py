@@ -132,8 +132,13 @@ except Exception:
     except Exception:
         pass
 context.map_key(action, make_key("Gamepad_FaceButton_Right"))
+# Keyboard fallback for the first local player.  The stock template applies
+# IMC_Default to each local player, so this remains usable even when a second
+# per-LocalPlayer mapping context cannot be attached from Python.
+context.map_key(action, make_key("LeftShift"))
+context.map_key(action, make_key("RightShift"))
 unreal.EditorAssetLibrary.save_loaded_asset(context)
-log("IA_Crouch mapped to Gamepad B in IMC_Default")
+log("IA_Crouch mapped to Gamepad B and Shift fallback in IMC_Default")
 
 blueprint = unreal.load_asset(BLUEPRINT_PATH)
 if not blueprint:

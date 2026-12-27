@@ -30,8 +30,11 @@ def main():
     if not bootstrap:
         fail("PlayerBootstrap is missing")
 
-    platform_scale = platform.get_actor_scale3d()
-    if platform_scale.x < 9.5 or platform_scale.y < 9.5:
+    platform_component = platform.get_component_by_class(unreal.StaticMeshComponent)
+    if not platform_component:
+        fail("visible platform has no mesh component")
+    platform_scale = platform_component.get_editor_property("relative_scale3d")
+    if platform_scale.x < 13.5 or platform_scale.y < 13.5:
         fail("visible platform is smaller than the playable target")
 
     collider_component = collider.get_component_by_class(unreal.StaticMeshComponent)
@@ -42,10 +45,20 @@ def main():
     if "Cylinder" not in collider_mesh_path:
         fail("platform collider must use a circular cylinder footprint")
     collider_scale = collider_component.get_editor_property("relative_scale3d")
-    if collider_scale.x < 9.5 or collider_scale.y < 9.5:
+    if collider_scale.x < 13.5 or collider_scale.y < 13.5:
         fail("platform collider is smaller than the visible disk")
 
-    expected_radius = 500.0
+    edge_guard = find_label("ArenaEdgeFallGuard")
+    if not edge_guard:
+        fail("ArenaEdgeFallGuard is missing")
+    guard_sphere = edge_guard.get_component_by_class(unreal.SphereComponent)
+    if not guard_sphere:
+        fail("ArenaEdgeFallGuard has no SphereComponent")
+    guard_radius = guard_sphere.get_editor_property("sphere_radius")
+    if guard_radius < 580.0 or guard_radius >= 660.0:
+        fail("edge guard radius must leave capsule clearance inside the 700 cm disk")
+
+    expected_radius = 700.0
     for label in ["PlayerStart_Ring", "PlayerStart_Ring_P2"]:
         start = find_label(label)
         if not start:

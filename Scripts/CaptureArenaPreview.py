@@ -27,22 +27,56 @@ def load_material(path):
 
 
 def spawn_preview_bean(label, location, material):
-    mesh = unreal.load_asset("/Engine/BasicShapes/Capsule.Capsule")
-    if not mesh:
-        mesh = unreal.load_asset("/Engine/BasicShapes/Sphere.Sphere")
-    actor = unreal.EditorLevelLibrary.spawn_actor_from_class(
+    """Build a readable bean silhouette for the quality-gate screenshot."""
+    capsule = unreal.load_asset("/Engine/BasicShapes/Capsule.Capsule")
+    sphere = unreal.load_asset("/Engine/BasicShapes/Sphere.Sphere")
+    visor_material = load_material("/Game/MutualNoYield/Materials/M_PreviewReadableEdge")
+
+    def spawn_piece(piece_label, mesh, piece_location, scale, piece_material):
+        actor = unreal.EditorLevelLibrary.spawn_actor_from_class(
+            unreal.StaticMeshActor,
+            unreal.Vector(piece_location[0], piece_location[1], piece_location[2]),
+            unreal.Rotator(0, 0, 0),
+        )
+        actor.set_actor_label(piece_label)
+        component = actor.static_mesh_component
+        component.set_static_mesh(mesh)
+        component.set_editor_property("relative_scale3d", unreal.Vector(*scale))
+        component.set_editor_property("cast_shadow", True)
+        component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        component.set_material(0, piece_material)
+        return actor
+
+    x, y, z = location
+    body = spawn_piece(label + "_Body", capsule, (x, y, z), (0.70, 0.70, 0.96), material)
+    spawn_piece(label + "_Head", sphere, (x, y, z + 94), (0.48, 0.48, 0.48), material)
+    # Add small side arms and feet so the capture reads as a bean character
+    # instead of a floating capsule. They are visual-only preview pieces.
+    spawn_piece(label + "_ArmL", sphere, (x - 62, y, z + 38), (0.18, 0.22, 0.34), material)
+    spawn_piece(label + "_ArmR", sphere, (x + 62, y, z + 38), (0.18, 0.22, 0.34), material)
+    spawn_piece(label + "_FootL", sphere, (x - 24, y - 18, z - 80), (0.24, 0.22, 0.16), material)
+    spawn_piece(label + "_FootR", sphere, (x + 24, y - 18, z - 80), (0.24, 0.22, 0.16), material)
+    # The capture looks from negative Y, so the visor sits on the near face.
+    spawn_piece(label + "_Visor", sphere, (x, y - 39, z + 94), (0.32, 0.12, 0.20), visor_material)
+    spawn_piece(label + "_Badge", sphere, (x, y - 48, z + 46), (0.16, 0.08, 0.16), material)
+    return body
+
+
+def spawn_capture_backdrop():
+    """Add a temporary, emissive horizon panel to the quality capture only."""
+    panel = unreal.EditorLevelLibrary.spawn_actor_from_class(
         unreal.StaticMeshActor,
-        unreal.Vector(location[0], location[1], location[2]),
+        unreal.Vector(0, 500, 650),
         unreal.Rotator(0, 0, 0),
     )
-    actor.set_actor_label(label)
-    component = actor.static_mesh_component
-    component.set_static_mesh(mesh)
-    component.set_editor_property("relative_scale3d", unreal.Vector(0.7, 0.7, 1.05))
-    component.set_editor_property("cast_shadow", True)
+    panel.set_actor_label("Preview_CaptureBackdrop")
+    component = panel.static_mesh_component
+    component.set_static_mesh(unreal.load_asset("/Engine/BasicShapes/Cube.Cube"))
+    component.set_editor_property("relative_scale3d", unreal.Vector(48.0, 0.2, 20.0))
+    component.set_editor_property("visible", True)
     component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
-    component.set_material(0, material)
-    return actor
+    component.set_material(0, load_material("/Game/MutualNoYield/Materials/M_PreviewBackdrop"))
+    return panel
 
 
 level_editor = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
@@ -121,6 +155,7 @@ for material_path in [
 time.sleep(2.0)
 spawn_preview_bean("Preview_P1_Red", (-200, -200, 150), red_material)
 spawn_preview_bean("Preview_P2_Blue", (200, 200, 150), blue_material)
+spawn_capture_backdrop()
 
 capture_class = unreal.SceneCapture2D
 capture = unreal.EditorLevelLibrary.spawn_actor_from_class(

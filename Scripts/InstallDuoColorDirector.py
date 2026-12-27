@@ -22,7 +22,26 @@ try:
     graph_nodes = graph.get_editor_property('nodes')
 except Exception:
     graph_nodes = []
-if not graph_nodes:
+begin_play_implemented = False
+try:
+    for event_info in unreal.BlueprintEditorLibrary.list_events(blueprint):
+        try:
+            event_name = event_info.get_editor_property('name')
+            implemented = event_info.get_editor_property('is_implemented')
+        except Exception:
+            event_name = getattr(event_info, 'name', '')
+            implemented = getattr(event_info, 'is_implemented', False)
+        if str(event_name) == 'ReceiveBeginPlay' and bool(implemented):
+            begin_play_implemented = True
+            break
+except Exception as error:
+    log('event inspection warning ' + str(error))
+
+# EdGraph.nodes is protected in UE 5.9. When an older color director asset is
+# still loaded, delete_asset can return Error32 and the existing BeginPlay
+# event is the reliable idempotence signal. Preserve that valid graph and let
+# the installer continue to map placement and save the level.
+if not graph_nodes and not begin_play_implemented:
     event_node = unreal.BlueprintEditorLibrary.create_entry_point(graph, 'entry self.ReceiveBeginPlay', unreal.Vector2D(0, 0))
     delay_node = unreal.BlueprintEditorLibrary.create_node_from_reference(graph, 'KismetSystemLibrary.Delay', unreal.Vector2D(300, 0))
     if not event_node or not delay_node: fail('could not create BeginPlay/Delay nodes')

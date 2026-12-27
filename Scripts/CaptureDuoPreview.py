@@ -94,6 +94,10 @@ def make_piece(label, mesh_path, location, scale, material):
 for team, x, y, material in [('P1_RED', -220, -210, red), ('P2_BLUE', 220, -210, blue)]:
     make_piece(team + '_Body', '/Engine/BasicShapes/Cylinder.Cylinder', (x, y, 160), (0.48, 0.48, 0.88), material)
     make_piece(team + '_Head', '/Engine/BasicShapes/Sphere.Sphere', (x, y, 255), (0.54, 0.54, 0.54), material)
+    # Keep the display silhouette closer to the rounded bean proportions used
+    # by the arena capture while retaining simple primitive geometry.
+    make_piece(team + '_ArmL', '/Engine/BasicShapes/Sphere.Sphere', (x, y - 58, 184), (0.16, 0.18, 0.34), material)
+    make_piece(team + '_ArmR', '/Engine/BasicShapes/Sphere.Sphere', (x, y + 58, 184), (0.16, 0.18, 0.34), material)
     make_piece(team + '_Visor', '/Engine/BasicShapes/Sphere.Sphere', (x, y - 46, 260), (0.28, 0.08, 0.16), visor)
     make_piece(team + '_Badge', '/Engine/BasicShapes/Cylinder.Cylinder', (x, y - 46, 168), (0.22, 0.08, 0.22), white)
     make_piece(team + '_FootL', '/Engine/BasicShapes.Sphere.Sphere', (x - 24, y - 4, 82), (0.20, 0.20, 0.20), material)

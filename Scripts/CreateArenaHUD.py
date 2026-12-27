@@ -50,11 +50,15 @@ if not event_node: fail('could not create HUD event')
 # before round variables are wired into the GameMode.
 draw_specs = [
     ('MUTUAL NO YIELD / 互不相让', '40.0', '32.0', '1.45', '(R=1.0,G=1.0,B=1.0,A=1.0)'),
-    ('ROUND 1 / 第 1 回合    READY / 准备    ROUND_OVER / 结算', '40.0', '86.0', '1.0', '(R=1.0,G=0.82,B=0.18,A=1.0)'),
-    ('MATCH 3 ROUNDS / 跨回合累计    FINAL SETTLEMENT / 最终结算', '40.0', '188.0', '0.76', '(R=0.52,G=0.78,B=1.0,A=1.0)'),
+    # Keep the header neutral. Runtime rows below own the live result state,
+    # so showing READY and ROUND_OVER at the same time was misleading during
+    # a running round.
+    ('ROUND 1 / 第 1 回合', '40.0', '86.0', '1.0', '(R=1.0,G=0.82,B=0.18,A=1.0)'),
+    ('MATCH 3 ROUNDS / 跨回合累计', '40.0', '188.0', '0.76', '(R=0.52,G=0.78,B=1.0,A=1.0)'),
     ('ELAPSED / 已进行', '40.0', '208.0', '0.86', '(R=0.78,G=0.84,B=0.92,A=1.0)'),
     ('SURVIVAL = WIN / 撑到最后获胜', '40.0', '248.0', '0.82', '(R=0.40,G=1.0,B=0.62,A=1.0)'),
-    ('MOVE WASD / 左摇杆       JUMP SPACE / A', '40.0', '690.0', '0.82', '(R=0.92,G=0.96,B=1.0,A=1.0)'),
+    ('P1  WASD 移动    SPACE 跳跃    LEFT SHIFT 蹲下', '40.0', '612.0', '0.78', '(R=0.92,G=0.96,B=1.0,A=1.0)'),
+    ('P2  ARROW KEYS 移动    ENTER 跳跃    RIGHT SHIFT 蹲下', '40.0', '646.0', '0.78', '(R=1.0,G=0.86,B=0.40,A=1.0)'),
 ]
 previous_exec = unreal.BlueprintEditorLibrary.find_then_pin(event_node)
 for index, spec in enumerate(draw_specs):

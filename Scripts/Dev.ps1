@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("status", "serve", "browser", "ue", "duo", "crouch", "p2_keyboard", "hud", "gameplay", "duo_capture", "polish", "material_usage", "prepare", "materials", "unlit", "geometry", "apply", "visual", "capture", "demo", "check", "director", "install_demo")]
+    [ValidateSet("status", "serve", "browser", "ue", "duo", "crouch", "p2_keyboard", "hud", "gameplay", "duo_capture", "polish", "material_usage", "prepare", "materials", "unlit", "geometry", "apply", "visual", "arena_visual", "apply_capture", "capture_once", "capture", "demo", "check", "director", "install_demo")]
     [string]$Task = "status",
     [int]$TimeoutSeconds = 120
 )
@@ -207,6 +207,26 @@ try {
             if ($LASTEXITCODE -ne 0) {
                 exit $LASTEXITCODE
             }
+            break
+        }
+
+        "arena_visual" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "ValidateArenaAndVisual.py") "DevValidateArenaAndVisual.log" "[MutualNoYield][VISUAL][PASS]"
+            Write-Output "[DEV][PASS] arena geometry and visual state"
+            break
+        }
+
+        "capture_once" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "CaptureArenaPreview.py") "DevCaptureArenaPreviewOnce.log" "[MutualNoYield][CAPTURE] exported"
+            Copy-Item (Join-Path $projectRoot "Saved\ArenaPreview.png") (Join-Path $projectRoot "Media\ArenaPreview.png") -Force
+            Write-Output "[DEV][PASS] captured one latest arena preview"
+            break
+        }
+
+        "apply_capture" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "ApplyAndCapture.py") "DevApplyAndCapture.log" "[MutualNoYield][CAPTURE] exported"
+            Copy-Item (Join-Path $projectRoot "Saved\ArenaPreview.png") (Join-Path $projectRoot "Media\ArenaPreview.png") -Force
+            Write-Output "[DEV][PASS] applied lit visuals and captured one preview"
             break
         }
 

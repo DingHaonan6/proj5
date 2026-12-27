@@ -87,11 +87,13 @@ def make_lit_material(name, color, metallic=0.08, roughness_value=0.32):
 def make_emissive_material(name, color):
     path = MATERIAL_DIR + "/" + name
     material = unreal.load_asset(path)
-    if material:
-        return material
     if not material:
         tools = unreal.AssetToolsHelpers.get_asset_tools()
         material = tools.create_asset(name, MATERIAL_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    if not material:
+        return None
+    # Rebuild this graph on every visual pass so an older lit asset cannot
+    # leave the capture horizon black.
     unreal.MaterialEditingLibrary.delete_all_material_expressions(material)
     expression = unreal.MaterialEditingLibrary.create_material_expression(
         material, unreal.MaterialExpressionConstant3Vector, -300, 0
@@ -144,17 +146,21 @@ def ensure_backdrop(material):
     if not actor:
         actor = unreal.EditorLevelLibrary.spawn_actor_from_class(
             unreal.StaticMeshActor,
-            unreal.Vector(0, 900, 520),
+            unreal.Vector(0, 350, 700),
             unreal.Rotator(0, 0, 0),
         )
         actor.set_actor_label("ArenaBackdrop")
+    else:
+        actor.set_actor_location(unreal.Vector(0, 350, 700), False, True)
     component = actor.static_mesh_component
     component.set_static_mesh(unreal.load_asset("/Engine/BasicShapes/Cube.Cube"))
-    component.set_editor_property("relative_scale3d", unreal.Vector(42.0, 0.2, 28.0))
+    component.set_editor_property("relative_scale3d", unreal.Vector(42.0, 0.2, 20.0))
     component.set_editor_property("cast_shadow", False)
+    component.set_editor_property("visible", True)
     component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     component.set_collision_profile_name("NoCollision")
     component.set_material(0, material)
+    actor.set_actor_hidden_in_game(False)
 
 
 def ensure_light(label, light_class, location, rotation, intensity, cast_shadows, color=None):
@@ -186,8 +192,10 @@ purple = make_lit_material("M_PreviewReadablePurple", (0.42, 0.05, 1.0), metalli
 yellow = make_lit_material("M_PreviewReadableYellow", (1.0, 0.82, 0.02), metallic=0.04, roughness_value=0.28)
 red = make_lit_material("M_PlayerReadableRed", (0.95, 0.02, 0.08), metallic=0.05, roughness_value=0.25)
 blue = make_lit_material("M_PlayerReadableBlue", (0.02, 0.20, 1.0), metallic=0.05, roughness_value=0.25)
-# A dark indigo backdrop gives depth while preserving the red/blue team colors.
-navy = make_lit_material("M_PreviewBackdrop", (0.025, 0.035, 0.085), metallic=0.0, roughness_value=0.60)
+# A readable indigo backdrop gives depth while preserving the red/blue team
+# colors.  The previous navy was nearly black in the scene capture, so the
+# horizon disappeared behind the ring.
+navy = make_emissive_material("M_PreviewBackdrop", (0.10, 0.16, 0.36))
 
 assign("ArenaPlatform", cyan)
 assign("ArenaPlatform_Collider", edge)
@@ -205,7 +213,9 @@ for sweeper_label in ["Sweeper_Low_Instance", "Sweeper_Mid_Instance", "Sweeper_H
             # may run after the collision installer, so it must not silently
             # restore the old thin visual-only dimensions.
             sweeper_component.set_editor_property("relative_scale3d", unreal.Vector(10.2, 0.26, 0.26))
-ensure_mesh("ArenaOuterBase", "/Engine/BasicShapes/Cylinder.Cylinder", (0, 0, 8), (11.6, 11.6, 0.14), purple)
+# Keep the lower accent under the expanded 700 cm playable disk.  A smaller
+# base exposed a dark gap around the rim from the oblique camera.
+ensure_mesh("ArenaOuterBase", "/Engine/BasicShapes/Cylinder.Cylinder", (0, 0, 8), (15.6, 15.6, 0.14), purple)
 # A broad, non-colliding world plate gives the oblique camera a readable
 # horizon and color separation when a bean falls off the ring.  It is placed
 # well below the kill zone, so it cannot prevent elimination or catch players.
@@ -226,6 +236,11 @@ protected = {
     "ArenaRim",
     "ArenaOuterBase",
     "ArenaWorldBase",
+    "ArenaSkyBeacon_00",
+    "ArenaSkyBeacon_01",
+    "ArenaSkyBeacon_02",
+    "ArenaSkyBeacon_03",
+    "ArenaSkyBeacon_04",
     "ArenaStartPad_P1",
     "ArenaStartPad_P2",
     "Sweeper_Low_Instance",
@@ -262,6 +277,17 @@ for index in range(8):
         (0.62, 0.62, 0.62),
         yellow,
     )
+
+# Readable silhouettes in the horizon give the camera a sense of place beyond
+# the playable disk. These markers stay far outside both spawn envelopes.
+for label, location, scale, material in [
+    ("ArenaSkyBeacon_00", (-820, 680, 430), (1.45, 1.45, 1.45), purple),
+    ("ArenaSkyBeacon_01", (820, 700, 520), (1.70, 1.70, 1.70), blue),
+    ("ArenaSkyBeacon_02", (-560, 880, 760), (1.10, 1.10, 1.10), yellow),
+    ("ArenaSkyBeacon_03", (560, 900, 680), (1.25, 1.25, 1.25), orange),
+    ("ArenaSkyBeacon_04", (0, 1050, 980), (1.00, 1.00, 1.00), cyan),
+]:
+    ensure_mesh(label, "/Engine/BasicShapes/Sphere.Sphere", location, scale, material)
 
 for actor in unreal.EditorLevelLibrary.get_all_level_actors():
     label = actor.get_actor_label()

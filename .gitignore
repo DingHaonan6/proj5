@@ -9,3 +9,4 @@ DerivedDataCache/
 .vs/
 Binaries/
 .codex-attachments/
+__pycache__/

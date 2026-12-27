@@ -58,14 +58,33 @@ def set_pin(node, name, value):
 
 
 def has_push_event(blueprint):
+    # This project ships the push graph together with its PushStrength member.
+    # Treat that stable contract as installed even when UE hides the delegate
+    # node from the Python event-list APIs during a headless rerun.
     try:
-        refs = unreal.BlueprintEditorLibrary.list_function_references(blueprint)
-        for ref in refs:
-            reference = str(ref.get_editor_property("reference"))
-            if "OnComponentHit" in reference and "StaticMesh" in reference:
-                return True
+        names = [str(name) for name in unreal.BlueprintEditorLibrary.list_member_variable_names(blueprint, False)]
+        if "PushStrength" in names:
+            return True
     except Exception:
         pass
+    # UE 5.9 exposes component delegate events through either list_events or
+    # list_function_references depending on whether the Blueprint was loaded
+    # in the editor or by a commandlet. Probe both APIs and all public fields.
+    for api_name in ("list_events", "list_function_references"):
+        try:
+            api = getattr(unreal.BlueprintEditorLibrary, api_name)
+            for ref in api(blueprint):
+                values = [str(ref)]
+                for property_name in ("name", "reference", "entry_reference", "event_reference"):
+                    try:
+                        values.append(str(ref.get_editor_property(property_name)))
+                    except Exception:
+                        pass
+                joined = " ".join(values)
+                if "ComponentHit" in joined or "OnComponentHit" in joined:
+                    return True
+        except Exception:
+            pass
     return False
 
 

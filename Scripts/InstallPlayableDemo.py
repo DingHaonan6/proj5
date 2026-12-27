@@ -13,7 +13,10 @@ import unreal
 SCRIPT_DIR = os.path.dirname(__file__)
 STEPS = [
     ("ConfigureDuoPlayers.py", "[MutualNoYield][DUO] two-player assets installed"),
+    ("FinalizePlayableArena.py", "[MutualNoYield] Final playable arena geometry installed"),
+    ("InstallEdgeFallGuard.py", "[MutualNoYield][EDGE_GUARD] installed"),
     ("PolishDuoCharacter.py", "[MutualNoYield][POLISH] saved rounded DuoBeanBody and DuoBeanHead shells"),
+    ("TuneDuoCamera.py", "[MutualNoYield][CAMERA] oblique arena camera installed"),
     ("InstallDuoCrouch.py", "[MutualNoYield][CROUCH] crouch installed"),
     ("InstallP2Keyboard.py", "[MutualNoYield][P2_INPUT] P2 keyboard assets installed"),
     ("InstallSweeperAcceleration.py", "[MutualNoYield][SWEEPER_ACCEL] installed"),
@@ -21,6 +24,8 @@ STEPS = [
     ("InstallSweeperHub.py", "[MutualNoYield][HUB] center sweeper hub installed"),
     ("InstallArenaDirector.py", "[MutualNoYield][DIRECTOR] ArenaDirector installed"),
     ("InstallEliminationKillZ.py", "[MutualNoYield][ELIMINATION] KillZ and elimination state contract installed"),
+    ("AddArenaLighting.py", "[MutualNoYield] Arena lighting installed"),
+    ("ApplyArenaVisuals.py", "[MutualNoYield][VISUALS] arena materials, lights, and backdrop saved"),
     ("CreateArenaHUD.py", "[MutualNoYield][HUD] HUD installed"),
 ]
 

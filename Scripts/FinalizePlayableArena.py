@@ -42,33 +42,35 @@ def main():
 
     # Keep the first playable slice intentionally simple. The cylinder is the
     # visible floor and the collision body uses the same circular footprint.
+    # The 700 cm radius leaves room for two beans and gives the sweepers a
+    # readable run-up from the oblique camera.
     # A square collision body lets a player stand on invisible corner areas
     # beyond the visible disk and makes falling elimination look broken.
     ensure_mesh_actor(
         "ArenaPlatform",
         "/Engine/BasicShapes/Cylinder.Cylinder",
         (0, 0, 40),
-        (10.0, 10.0, 0.5),
+        (14.0, 14.0, 0.5),
         "/Game/MutualNoYield/Materials/M_RingTeal",
     )
     ensure_mesh_actor(
         "ArenaPlatform_Collider",
         "/Engine/BasicShapes/Cylinder.Cylinder",
         (0, 0, 28),
-        (10.0, 10.0, 0.28),
+        (14.0, 14.0, 0.28),
         "/Game/MutualNoYield/Materials/M_RingTeal",
     )
     ensure_mesh_actor(
         "ArenaRim",
         "/Engine/BasicShapes/Cylinder.Cylinder",
         (0, 0, 12),
-        (10.45, 10.45, 0.18),
+        (14.45, 14.45, 0.18),
         "/Game/MutualNoYield/Materials/M_RimPurple",
     )
 
     # The previous starts were at +/-420 cm while the platform edge was only
     # about +/-360 cm. Both pawns therefore spawned outside the floor and fell
-    # forever. Put them well inside the 1000 cm diameter platform.
+    # forever. Put them well inside the 1400 cm diameter platform.
     for label, x, y, yaw in [
         ("PlayerStart_Ring", -200, -200, 45),
         ("PlayerStart_Ring_P2", 200, 200, 225),
@@ -110,10 +112,10 @@ def main():
             if component:
                 # The original blueprint placed the bar 725 cm from its pivot,
                 # which was correct for the old 760 cm ring and put it mostly
-                # outside the new 500 cm radius platform. Center it and span
+                # outside the old 500 cm radius platform. Center it and span
                 # the full arena so rotation can reach both players.
                 component.set_editor_property("relative_location", unreal.Vector(0, 0, 0))
-                component.set_editor_property("relative_scale3d", unreal.Vector(10.2, 0.26, 0.26))
+                component.set_editor_property("relative_scale3d", unreal.Vector(14.2, 0.28, 0.28))
                 component.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS)
                 component.set_collision_profile_name("BlockAll")
                 if sweeper == high:
