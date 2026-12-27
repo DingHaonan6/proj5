@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("status", "serve", "browser", "ue", "prepare", "materials", "unlit", "geometry", "apply", "visual", "capture", "demo", "check")]
+    [ValidateSet("status", "serve", "browser", "ue", "duo", "hud", "duo_capture", "prepare", "materials", "unlit", "geometry", "apply", "visual", "capture", "demo", "check")]
     [string]$Task = "status",
     [int]$TimeoutSeconds = 120
 )
@@ -12,6 +12,7 @@ $visualValidator = Join-Path $PSScriptRoot "ValidateVisualState.py"
 $previewAlphaValidator = Join-Path $PSScriptRoot "ValidatePreviewAlpha.ps1"
 $previewColorValidator = Join-Path $PSScriptRoot "ValidatePreviewColor.ps1"
 $playableArenaValidator = Join-Path $PSScriptRoot "ValidatePlayableArena.py"
+$duoValidator = Join-Path $PSScriptRoot "ValidateDuoPlayers.ps1"
 
 function Invoke-UnrealPythonScript {
     param([string]$ScriptPath, [string]$LogName, [string]$SuccessMarker)
@@ -81,6 +82,29 @@ try {
             break
         }
 
+        "duo" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "ConfigureDuoPlayers.py") "DevConfigureDuoPlayers.log" "[MutualNoYield][DUO] two-player assets installed"
+            & $duoValidator
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
+            Write-Output "[DEV][PASS] installed UE duo player assets"
+            break
+        }
+
+        "hud" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "CreateArenaHUD.py") "DevCreateArenaHUD.log" "[MutualNoYield][HUD] HUD installed"
+            Write-Output "[DEV][PASS] installed UE arena HUD"
+            break
+        }
+
+        "duo_capture" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "CaptureDuoPreview.py") "DevCaptureDuoPreview.log" "[MutualNoYield][DUO_CAPTURE] exported"
+            Copy-Item (Join-Path $projectRoot "Saved\DuoPreview.png") (Join-Path $projectRoot "Media\DuoPreview.png") -Force
+            Write-Output "[DEV][PASS] captured UE duo character preview"
+            break
+        }
+
         "prepare" {
             Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "FinalizePlayableArena.py") "DevFinalizePlayableArena.log" "[MutualNoYield] Final playable arena geometry installed"
             Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "InstallThirdSweeper.py") "DevInstallThirdSweeper.log" "[MutualNoYield][SWEEPERS] mid sweeper installed"
@@ -146,6 +170,14 @@ try {
         }
 
         "demo" {
+            & $PSCommandPath -Task duo -TimeoutSeconds $TimeoutSeconds
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
+            & $PSCommandPath -Task hud -TimeoutSeconds $TimeoutSeconds
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
             & $PSCommandPath -Task visual -TimeoutSeconds $TimeoutSeconds
             if ($LASTEXITCODE -ne 0) {
                 exit $LASTEXITCODE

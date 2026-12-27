@@ -7,9 +7,11 @@
 - `Scripts/ValidateUnrealHeadless.ps1` 使用 `-ini:Engine:[Zen]:AutoLaunch=false` 和受控 DDC 参数，可隐藏启动 UE 并检查地图进入游戏 World
 - `Scripts/ValidateBrowserHeadless.mjs` 通过，真实 `game.js` 在 Node VM 中完成三回合初始化、更新与渲染路径
 - UE 地图通过无界面加载检查
-- 默认 GameMode 为 `BP_ThirdPersonGameMode_C`
+- 默认 GameMode 为 `BP_DuoGameMode_C`
 - `Lvl_Ring3D` 成功进入游戏 World
-- 隐藏运行日志通过 `getall Pawn` 列出两个 Pawn：`BP_ThirdPersonCharacter_C_0` 和 `BP_ThirdPersonCharacter_C_1`
+- 隐藏运行日志通过 `getall Pawn` 列出两个 Pawn：`BP_DuoCharacter_C_0` 和 `BP_DuoCharacter_C_1`
+- `ValidateUnrealRuntimeEvidence.ps1` 确认两个 `BP_DuoPlayerController_C`、两个 Enhanced Input 本地玩家和 `BP_ArenaHUD` 无编译错误
+- `ValidateDuoPlayers.ps1` 确认项目默认 GameMode、分屏设置、两个角色资产和 `BP_DuoGameMode` 到 `BP_ArenaHUD` 的绑定
 - `Scripts/CaptureArenaPreview.py` 通过 SceneCapture2D 导出 `Media/ArenaPreview.png`，会重复捕获以等待材质 shader warm-up
 - `Scripts/ValidateVisualState.py` 通过，检查保存的材质、灯光、三根扫把、装饰物 `NoCollision` 和两个 PlayerStart 的实际包围体清场
 - `Scripts/ValidatePlayableArena.py` 通过，检查三根扫把位于圆台范围内，出生点位于安全半径内
@@ -23,8 +25,8 @@
 ## 尚未完全确认
 
 - 预览图是编辑器 SceneCapture 视角，尚未替代玩家实际运行时的最终跟随镜头
-- 截图中的红蓝胶囊是为了验证双人位置和颜色的场景标记，运行时角色仍沿用第三人称模板外观
-- 浏览器版已经有三回合、计分、结算和键盘/手柄输入。UE 版当前完成双人生成、旋转扫把和可碰撞场景切片，UE 内的完整回合结算和动态 HUD 仍待下一轮接入
+- `Media/DuoPreview.png` 是隐藏 SceneCapture 导出的双人角色截图，角色当前沿用 UE5 模板的 Quinn 人形骨骼模型，尚未替换为糖豆人比例的自有角色
+- 浏览器版已经有三回合、计分、结算和键盘/手柄输入。UE 版当前完成双人生成、角色控制基础、静态 HUD、旋转扫把和可碰撞场景，UE 内的完整回合结算与动态分数仍待下一轮接入
 
 ## 环境阻塞
 

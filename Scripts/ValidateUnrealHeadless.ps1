@@ -65,7 +65,7 @@ if (-not (Test-Path -LiteralPath $logPath)) {
 
 $log = Get-Content -LiteralPath $logPath -Raw
 $checks = @(
-    @{ Name = "GameMode"; Pattern = "Game class is 'BP_ThirdPersonGameMode_C'" },
+    @{ Name = "GameMode"; Pattern = "Game class is 'BP_DuoGameMode_C'" },
     @{ Name = "World"; Pattern = "Bringing World /Game/MutualNoYield/Maps/Lvl_Ring3D.*up for play" }
 )
 
@@ -83,7 +83,7 @@ if ($log -match "Fatal error:|Critical error:") {
 Write-Output "[VALIDATION][PASS] UE headless map load"
 Write-Output "[VALIDATION][PASS] Zen AutoLaunch disabled for validation"
 
-$pawnMatches = [regex]::Matches($log, "PersistentLevel\.BP_ThirdPersonCharacter_C_\d+")
+$pawnMatches = [regex]::Matches($log, "PersistentLevel\.BP_DuoCharacter_C_\d+")
 $pawnNames = @($pawnMatches.Value | Sort-Object -Unique)
 if ($pawnNames.Count -lt 2) {
     throw "Expected two runtime Pawns, found $($pawnNames.Count)"

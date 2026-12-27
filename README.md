@@ -8,7 +8,9 @@
 - 第一版采用单个平整圆形平台，优先验证移动、跳跃和扫把对抗
 - 内侧有紫色安全边缘和深色落下区域
 - 场景包含低位、中位、高位三根旋转扫把蓝图实例
-- UE5 版本当前是一关可运行场景切片，浏览器版承担完整的本地双人回合原型
+- UE5 版本当前是一关可运行的本地双人玩法基础，浏览器版仍承担完整的三回合规则原型
+- `BP_DuoCharacter`、`BP_DuoPlayerController` 和 `BP_DuoGameMode` 已接入地图
+- `BP_ArenaHUD` 已接入 `BP_DuoGameMode`，显示标题、回合状态、双方颜色、得分占位和操作提示
 - 地图已加入 `PlayerBootstrap`，在 BeginPlay 时创建第二个本地玩家
 - 地图视觉资产已经保存到 `Lvl_Ring3D`，`Scripts/ApplyArenaVisuals.py` 只作为显式的场景修改工具，不在验收截图阶段重复改材质
 - 出生点会固定在对角安全区，装饰物和出生台保持 `NoCollision`，扫把包围体会避开出生区
@@ -27,15 +29,17 @@ powershell -ExecutionPolicy Bypass -File Scripts/ValidateBrowser.ps1
 
 ## UE5 运行验证
 
-已经用 `UnrealEditor-Cmd.exe -game` 验证 `Lvl_Ring3D` 能进入游戏世界，使用的 GameMode 是模板的 `BP_ThirdPersonGameMode_C`。当前地图是一个平整圆形平台，包含两个 PlayerStart 和三根 `BP_RotatingSweeper`。
+已经用 `UnrealEditor-Cmd.exe -game` 验证 `Lvl_Ring3D` 能进入游戏世界，使用的 GameMode 是 `BP_DuoGameMode_C`。当前地图包含两个 `BP_DuoCharacter`、两个本地 PlayerController、两个 PlayerStart 和三根 `BP_RotatingSweeper`。
 
 隐藏验收可以执行 `powershell -ExecutionPolicy Bypass -File Scripts/ValidateUnrealHeadless.ps1`。脚本会关闭 Zen 自动启动，使用受控 DDC 参数，并检查地图进入 World、两个运行时 Pawn 以及双人 Bootstrap 资产。
 
-完整检查可以执行 `powershell -ExecutionPolicy Bypass -File Scripts/Dev.ps1 -Task demo -TimeoutSeconds 240`。它会先验收已保存的视觉状态和出生点，再运行浏览器与 UE 无界面检查。
+角色、HUD 和运行时证据可以分别执行 `powershell -ExecutionPolicy Bypass -File Scripts/Dev.ps1 -Task duo`、`powershell -ExecutionPolicy Bypass -File Scripts/Dev.ps1 -Task hud` 和 `powershell -ExecutionPolicy Bypass -File Scripts/ValidateUnrealRuntimeEvidence.ps1`。完整检查可以执行 `powershell -ExecutionPolicy Bypass -File Scripts/Dev.ps1 -Task demo -TimeoutSeconds 300`。
 
-场景预览图位于 `Media/ArenaPreview.png`。当前画面包含三根不同高度的旋转扫把、红蓝出生标记、黄色外圈装饰和保存的灯光背景。
+场景预览图位于 `Media/ArenaPreview.png`，双人角色场景截图位于 `Media/DuoPreview.png`。当前画面包含三根不同高度的旋转扫把、红蓝出生标记、黄色外圈装饰、保存的灯光背景和两个人形角色。
 
 要查看 UE5 画面时，打开项目后直接运行默认地图即可。当前项目没有提交打包文件，运行需要本机 UE5.9。
+
+UE5 当前支持两个本地手柄分别控制两个角色。模板输入也保留了 P1 的键盘移动和跳跃映射。HUD 的回合状态与双方得分目前是静态占位，UE5 内的完整淘汰、回合结算和动态分数仍是下一阶段工作。
 
 proj3 的本地双人小游戏合集原型，当前包含三个回合。
 
