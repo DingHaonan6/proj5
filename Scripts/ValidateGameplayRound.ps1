@@ -8,8 +8,11 @@ $mapPath = Join-Path $ProjectRoot "Content\MutualNoYield\Maps\Lvl_Ring3D.umap"
 $directorPath = Join-Path $blueprintRoot "BP_ArenaDirector.uasset"
 $hudPath = Join-Path $blueprintRoot "BP_ArenaHUD.uasset"
 $characterPath = Join-Path $blueprintRoot "BP_DuoCharacter.uasset"
+$sweeperPath = Join-Path $blueprintRoot "BP_RotatingSweeper.uasset"
+$crouchActionPath = Join-Path $ProjectRoot "Content\MutualNoYield\Input\IA_Crouch.uasset"
+$defaultInputContextPath = Join-Path $ProjectRoot "Content\Input\IMC_Default.uasset"
 
-foreach ($path in @($directorPath, $hudPath, $characterPath, $mapPath)) {
+foreach ($path in @($directorPath, $hudPath, $characterPath, $sweeperPath, $mapPath, $crouchActionPath, $defaultInputContextPath)) {
     if (-not (Test-Path -LiteralPath $path)) { throw "Gameplay asset missing: $path" }
 }
 
@@ -29,7 +32,10 @@ function Require-AnyMarker([string]$text, [string[]]$markers, [string]$label) {
 $director = Read-AssetText $directorPath
 $hud = Read-AssetText $hudPath
 $character = Read-AssetText $characterPath
+$sweeper = Read-AssetText $sweeperPath
 $map = Read-AssetText $mapPath
+$crouchAction = Read-AssetText $crouchActionPath
+$defaultInputContext = Read-AssetText $defaultInputContextPath
 
 foreach ($marker in @("P1Score", "P2Score", "RoundResult", "RoundActive", "RestartRound", "RestartPlayer", "MatchP1Score", "MatchP2Score", "CompletedRounds", "FinalWinner", "MatchState")) {
     Require-Marker $director $marker "ArenaDirector"
@@ -45,6 +51,17 @@ foreach ($marker in @("MatchCompleteLatch", "Greater_DoubleDouble", "CompletedRo
 }
 foreach ($marker in @("FinalWinner", "MatchState", "MATCH_COMPLETE")) {
     Require-Marker $hud $marker "HUD final settlement values"
+}
+foreach ($marker in @("BaseSpeed", "Acceleration", "ReceiveTick", "K2_AddActorLocalRotation")) {
+    Require-Marker $sweeper $marker "Sweeper acceleration graph"
+}
+foreach ($marker in @("IA_Crouch", "Crouch", "UnCrouch", "bCanCrouch", "NavAgentProps")) {
+    Require-Marker $character $marker "Duo crouch input graph"
+}
+Require-Marker $crouchAction "IA_Crouch" "Duo crouch InputAction asset"
+Require-Marker $defaultInputContext "IMC_Default" "Duo default InputMappingContext asset"
+foreach ($marker in @("ArenaHub_Core", "ArenaHub_Collar_00", "ArenaHub_Collar_01", "ArenaHub_Collar_02")) {
+    Require-Marker $map $marker "Center sweeper hub"
 }
 $null = Require-AnyMarker $director @("PrintString", "ROUND_OVER", "ROUND_RESULT") "ArenaDirector settlement path"
 $null = Require-AnyMarker ($director + $character + $map) @("EliminationHeight", "FallThreshold", "DropThreshold", "KillZ", "P1Eliminated", "P2Eliminated", "Eliminated", "Elimination", "OutOfBounds", "Fell", "Dropped") "drop elimination path"
@@ -62,5 +79,8 @@ Write-Output "[GAMEPLAY][PASS] drop elimination marker present"
 Write-Output "[GAMEPLAY][PASS] winner/result and restart path present"
 Write-Output "[GAMEPLAY][PASS] cross-round cumulative score and final settlement path present"
 Write-Output "[GAMEPLAY][PASS] HUD settlement display marker present"
+Write-Output "[GAMEPLAY][PASS] sweeper acceleration graph present"
+Write-Output "[GAMEPLAY][PASS] duo crouch action and CharacterMovement capability present"
+Write-Output "[GAMEPLAY][PASS] center sweeper hub present"
 Write-Output "[GAMEPLAY][PASS] ArenaDirector placed in Lvl_Ring3D"
 Write-Output "[GAMEPLAY][PASS] WorldSettings KillZ drop boundary present"

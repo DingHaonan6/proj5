@@ -415,10 +415,19 @@ set_pin(result, "A", "DRAW")
 connect(unreal.BlueprintEditorLibrary.find_output_pin(both_dropped, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(result, "bPickA"), "result draw")
 connect(unreal.BlueprintEditorLibrary.find_output_pin(result_if_p1, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(result, "B"), "result result")
 active_getter = create_node(graph, "self.RoundActive", (2040, 2520))
-result_preserver = create_node(graph, "KismetMathLibrary.SelectString", (2280, 2320))
+result_committed_getter = create_node(graph, "self.RoundCommitted", (2040, 2660))
+result_hold_gate = create_node(graph, "KismetMathLibrary.BooleanOR", (2200, 2520))
+connect(value_pin(active_getter, "RoundActive"), unreal.BlueprintEditorLibrary.find_input_pin(result_hold_gate, "A"), "result active hold")
+connect(value_pin(result_committed_getter, "RoundCommitted"), unreal.BlueprintEditorLibrary.find_input_pin(result_hold_gate, "B"), "result committed hold")
+result_old_getter = create_node(graph, "self.RoundResult", (2200, 2660))
+result_value_select = create_node(graph, "KismetMathLibrary.SelectString", (2360, 2520))
+connect(value_pin(result_old_getter, "RoundResult"), unreal.BlueprintEditorLibrary.find_input_pin(result_value_select, "A"), "result committed value")
+connect(unreal.BlueprintEditorLibrary.find_output_pin(result, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(result_value_select, "B"), "result current value")
+connect(value_pin(result_committed_getter, "RoundCommitted"), unreal.BlueprintEditorLibrary.find_input_pin(result_value_select, "bPickA"), "result committed selector")
+result_preserver = create_node(graph, "KismetMathLibrary.SelectString", (2440, 2320))
 set_pin(result_preserver, "B", "PENDING")
-connect(unreal.BlueprintEditorLibrary.find_output_pin(result, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(result_preserver, "A"), "result active value")
-connect(value_pin(active_getter, "RoundActive"), unreal.BlueprintEditorLibrary.find_input_pin(result_preserver, "bPickA"), "result active gate")
+connect(unreal.BlueprintEditorLibrary.find_output_pin(result_value_select, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(result_preserver, "A"), "result active value")
+connect(unreal.BlueprintEditorLibrary.find_output_pin(result_hold_gate, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(result_preserver, "bPickA"), "result active or committed gate")
 set_result = create_node(graph, "set self.RoundResult", (2520, 2320))
 connect(unreal.BlueprintEditorLibrary.find_output_pin(result_preserver, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(set_result, "RoundResult"), "result write")
 set_state = create_node(graph, "set self.EliminationState", (2520, 2320))
@@ -440,6 +449,25 @@ connect(value_pin(committed_getter, "RoundCommitted"), unreal.BlueprintEditorLib
 commit_pulse = create_node(graph, "KismetMathLibrary.BooleanAND", (3400, 1900))
 connect(unreal.BlueprintEditorLibrary.find_output_pin(round_active_gate, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(commit_pulse, "A"), "commit round over while active")
 connect(unreal.BlueprintEditorLibrary.find_output_pin(not_committed, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(commit_pulse, "B"), "commit first frame")
+
+# A committed fall immediately closes the active round for feedback. The
+# timeout chain still owns the delayed reset and next-round restart.
+immediate_active_getter = create_node(graph, "self.RoundActive", (2880, 2520))
+immediate_not_commit = create_node(graph, "KismetMathLibrary.Not_PreBool", (3060, 2520))
+immediate_active_and = create_node(graph, "KismetMathLibrary.BooleanAND", (3220, 2520))
+connect(unreal.BlueprintEditorLibrary.find_output_pin(commit_pulse, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(immediate_not_commit, "A"), "immediate active inverse pulse")
+connect(value_pin(immediate_active_getter, "RoundActive"), unreal.BlueprintEditorLibrary.find_input_pin(immediate_active_and, "A"), "immediate active hold")
+connect(unreal.BlueprintEditorLibrary.find_output_pin(immediate_not_commit, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(immediate_active_and, "B"), "immediate elimination active gate")
+set_immediate_active = create_node(graph, "set self.RoundActive", (3240, 2520))
+connect(unreal.BlueprintEditorLibrary.find_output_pin(immediate_active_and, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(set_immediate_active, "RoundActive"), "immediate active write")
+immediate_state_getter = create_node(graph, "self.RoundState", (2880, 2660))
+immediate_state_select = create_node(graph, "KismetMathLibrary.SelectString", (3060, 2660))
+set_pin(immediate_state_select, "A", "ROUND_OVER_ELIMINATION")
+connect(value_pin(immediate_state_getter, "RoundState"), unreal.BlueprintEditorLibrary.find_input_pin(immediate_state_select, "B"), "immediate state hold")
+connect(unreal.BlueprintEditorLibrary.find_output_pin(commit_pulse, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(immediate_state_select, "bPickA"), "immediate elimination state gate")
+set_immediate_state = create_node(graph, "set self.RoundState", (3240, 2660))
+connect(unreal.BlueprintEditorLibrary.find_output_pin(immediate_state_select, "ReturnValue"), unreal.BlueprintEditorLibrary.find_input_pin(set_immediate_state, "RoundState"), "immediate state write")
+
 
 match_p1_getter = create_node(graph, "self.MatchP1Score", (3000, 980))
 match_p1_add = create_node(graph, "KismetMathLibrary.Add_IntInt", (3200, 980))
@@ -488,6 +516,8 @@ for node, label in [
     (set_result, "Tick result"),
     (set_state, "Tick state"),
     (set_reason, "Tick reason"),
+    (set_immediate_active, "Tick immediate active feedback"),
+    (set_immediate_state, "Tick immediate state feedback"),
     (set_match_p1, "Tick match P1"),
     (set_match_p2, "Tick match P2"),
     (set_rounds, "Tick completed rounds"),

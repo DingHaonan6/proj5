@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("status", "serve", "browser", "ue", "duo", "hud", "gameplay", "duo_capture", "polish", "material_usage", "prepare", "materials", "unlit", "geometry", "apply", "visual", "capture", "demo", "check", "director", "install_demo")]
+    [ValidateSet("status", "serve", "browser", "ue", "duo", "crouch", "hud", "gameplay", "duo_capture", "polish", "material_usage", "prepare", "materials", "unlit", "geometry", "apply", "visual", "capture", "demo", "check", "director", "install_demo")]
     [string]$Task = "status",
     [int]$TimeoutSeconds = 120
 )
@@ -91,6 +91,12 @@ try {
                 exit $LASTEXITCODE
             }
             Write-Output "[DEV][PASS] installed UE duo player assets"
+            break
+        }
+
+        "crouch" {
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "InstallDuoCrouch.py") "DevInstallDuoCrouch.log" "[MutualNoYield][CROUCH] crouch installed"
+            Write-Output "[DEV][PASS] installed UE duo crouch input"
             break
         }
 
