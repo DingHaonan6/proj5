@@ -92,6 +92,7 @@ variables = [
     ("RoundResult", "String", "PENDING"),
     ("CountdownDuration", "Float", 3.0),
     ("RoundDuration", "Float", 60.0),
+    ("EliminationState", "String", "ROUND_OVER_ELIMINATION"),
 ]
 for name, type_name, _ in variables:
     try:

@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("status", "serve", "browser", "ue", "duo", "hud", "duo_capture", "polish", "material_usage", "prepare", "materials", "unlit", "geometry", "apply", "visual", "capture", "demo", "check", "director")]
+    [ValidateSet("status", "serve", "browser", "ue", "duo", "hud", "gameplay", "duo_capture", "polish", "material_usage", "prepare", "materials", "unlit", "geometry", "apply", "visual", "capture", "demo", "check", "director")]
     [string]$Task = "status",
     [int]$TimeoutSeconds = 120
 )
@@ -14,6 +14,7 @@ $previewColorValidator = Join-Path $PSScriptRoot "ValidatePreviewColor.ps1"
 $previewQualityValidator = Join-Path $PSScriptRoot "ValidatePreviewQuality.ps1"
 $playableArenaValidator = Join-Path $PSScriptRoot "ValidatePlayableArena.py"
 $duoValidator = Join-Path $PSScriptRoot "ValidateDuoPlayers.ps1"
+$gameplayValidator = Join-Path $PSScriptRoot "ValidateGameplayRound.ps1"
 
 function Invoke-UnrealPythonScript {
     param([string]$ScriptPath, [string]$LogName, [string]$SuccessMarker)
@@ -99,8 +100,18 @@ try {
             break
         }
 
+        "gameplay" {
+            & $gameplayValidator
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
+            Write-Output "[DEV][PASS] gameplay round checks"
+            break
+        }
+
         "director" {
             Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "InstallArenaDirector.py") "DevInstallArenaDirector.log" "[MutualNoYield][DIRECTOR] ArenaDirector installed"
+            Invoke-UnrealPythonScript (Join-Path $PSScriptRoot "InstallEliminationKillZ.py") "DevInstallEliminationKillZ.log" "[MutualNoYield][ELIMINATION] KillZ and elimination state contract installed"
             & (Join-Path $PSScriptRoot "ValidateArenaDirector.ps1")
             if ($LASTEXITCODE -ne 0) {
                 exit $LASTEXITCODE
@@ -210,6 +221,10 @@ try {
                 exit $LASTEXITCODE
             }
             & $PSCommandPath -Task hud -TimeoutSeconds $TimeoutSeconds
+            if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+            }
+            & $PSCommandPath -Task gameplay -TimeoutSeconds $TimeoutSeconds
             if ($LASTEXITCODE -ne 0) {
                 exit $LASTEXITCODE
             }

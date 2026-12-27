@@ -25,11 +25,13 @@ if not event_node: fail('could not create HUD event')
 # before round variables are wired into the GameMode.
 draw_specs = [
     ('MUTUAL NO YIELD / 互不相让', '40.0', '32.0', '1.45', '(R=1.0,G=1.0,B=1.0,A=1.0)'),
-    ('ROUND 1 / 第 1 回合    READY / 准备', '40.0', '86.0', '1.0', '(R=1.0,G=0.82,B=0.18,A=1.0)'),
+    ('ROUND 1 / 第 1 回合    READY / 准备    ROUND_OVER / 结算', '40.0', '86.0', '1.0', '(R=1.0,G=0.82,B=0.18,A=1.0)'),
     ('P1  RED / 红色    SCORE 0 / 得分 0', '40.0', '124.0', '1.0', '(R=1.0,G=0.25,B=0.24,A=1.0)'),
     ('P2  BLUE / 蓝色    SCORE 0 / 得分 0', '40.0', '160.0', '1.0', '(R=0.28,G=0.68,B=1.0,A=1.0)'),
+    ('ROUND RESULT / 回合结算    FALL = OUT / 掉落淘汰', '40.0', '284.0', '0.86', '(R=0.40,G=1.0,B=0.62,A=1.0)'),
     ('ELAPSED / 已进行', '40.0', '208.0', '0.86', '(R=0.78,G=0.84,B=0.92,A=1.0)'),
     ('SURVIVAL = WIN / 撑到最后获胜', '40.0', '248.0', '0.82', '(R=0.40,G=1.0,B=0.62,A=1.0)'),
+    ('RESULT / 结算    P1_ELIMINATED / P2_ELIMINATED / TIMEOUT', '40.0', '320.0', '0.82', '(R=1.0,G=0.58,B=0.25,A=1.0)'),
     ('MOVE WASD / 左摇杆       JUMP SPACE / A', '40.0', '690.0', '0.82', '(R=0.92,G=0.96,B=1.0,A=1.0)'),
 ]
 previous_exec = unreal.BlueprintEditorLibrary.find_then_pin(event_node)
@@ -60,6 +62,22 @@ for index, spec in enumerate(draw_specs):
         try: unreal.BlueprintGraphPinLibrary.set_pin_value(font_pin, '/Engine/EngineFonts/Roboto.Roboto')
         except Exception as error: log('font set failed: ' + str(error))
     previous_exec = unreal.BlueprintEditorLibrary.find_then_pin(draw_node)
+
+# Public presentation fields make the settlement contract inspectable by HUD,
+# controller, and future director binding code without rebuilding the asset.
+for name, type_name in [
+    ('RoundResult', 'String'),
+    ('Winner', 'String'),
+    ('P1Score', 'Int'),
+    ('P2Score', 'Int'),
+    ('Eliminated', 'String'),
+]:
+    try:
+        unreal.BlueprintEditorLibrary.add_member_variable(
+            hud_bp, name, unreal.BlueprintEditorLibrary.get_basic_type_by_name(type_name)
+        )
+    except Exception as error:
+        log('HUD presentation variable ' + name + ' already exists or could not be added: ' + str(error))
 
 # Keep one live value on screen so the HUD can be verified in a running match.
 # GetTimeSeconds is exposed by GameplayStatics in this UE build and its return

@@ -19,6 +19,7 @@
 - `Scripts/ApplyArenaVisuals.py` 已改成显式修改工具，验收截图不会再自动重新绑定已有材质
 - SceneCapture 已切换为 Final Color LDR，导出的 PNG Alpha 为 255，避免聊天窗口把场景当成透明黑图
 - `Scripts/ValidatePreviewQuality.ps1` 通过，检查两张截图的尺寸、透明度、亮度、色彩覆盖和红蓝角色色带，并能拦截全黑、全蓝和角色缺失样本
+- `Scripts/ValidateGameplayRound.ps1` 通过，检查比分字段、KillZ 掉落边界、淘汰状态字段、胜者/结算字段和重开路径
 - 平台、碰撞体、两个 PlayerStart 和三根扫把通过静态几何检查
 - UE 地图检测报告为 0 个错误、0 个警告
 - `PlayerBootstrap` 蓝图已经安装到地图，BeginPlay 会调用 `GameplayStatics.CreatePlayer`，ControllerId 为 1
@@ -28,7 +29,7 @@
 
 - 预览图是编辑器 SceneCapture 视角，尚未替代玩家实际运行时的最终跟随镜头
 - `Media/DuoPreview.png` 是隐藏 SceneCapture 导出的双人场景截图，使用红蓝圆柱与球体组合的静态展示代理来保证站立姿态和颜色可辨。UE 运行时角色仍沿用模板 Quinn 骨骼模型
-- 浏览器版已经有三回合、计分、结算和键盘/手柄输入。UE 版当前完成双人生成、角色控制基础、动态回合状态导演、HUD 计时显示、旋转扫把和可碰撞场景。掉落淘汰检测、动态比分和完整结算仍待下一轮接入
+- 浏览器版已经有三回合、计分、结算和键盘/手柄输入。UE 版当前完成双人生成、角色控制基础、动态回合状态导演、HUD 计时显示、旋转扫把和可碰撞场景。UE 地图已接入 WorldSettings KillZ 掉落边界和淘汰状态字段，HUD 已显示比分与结算字段。实时分数绑定和实际掉落后的胜者结算仍待下一轮接入
 
 ## 环境阻塞
 
