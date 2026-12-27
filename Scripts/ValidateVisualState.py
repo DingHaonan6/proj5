@@ -31,6 +31,7 @@ required = [
     "Sweeper_Low_Instance",
     "Sweeper_High_Instance",
     "ArenaBackdrop",
+    "ArenaWorldBase",
     "Arena_Sun",
     "Arena_Sky",
     "Arena_Fill",
@@ -45,15 +46,15 @@ for label in required:
         fail("missing saved visual actor " + label)
 
 for label, expected_material in [
-    ("ArenaPlatform", "M_ArenaUnlitCyan"),
-    ("ArenaPlatform_Collider", "M_ArenaUnlitEdge"),
-    ("ArenaOuterBase", "M_ArenaUnlitPurple"),
-    ("ArenaStartPad_P1", "M_ArenaUnlitRed"),
-    ("ArenaStartPad_P2", "M_ArenaUnlitBlue"),
-    ("ArenaRim", "M_ArenaUnlitPurple"),
-    ("Sweeper_Low_Instance", "M_ArenaUnlitOrange"),
-    ("Sweeper_Mid_Instance", "M_ArenaUnlitYellow"),
-    ("Sweeper_High_Instance", "M_ArenaUnlitPurple"),
+    ("ArenaPlatform", "M_PreviewReadableCyan"),
+    ("ArenaPlatform_Collider", "M_PreviewReadableEdge"),
+    ("ArenaOuterBase", "M_PreviewReadablePurple"),
+    ("ArenaStartPad_P1", "M_PlayerReadableRed"),
+    ("ArenaStartPad_P2", "M_PlayerReadableBlue"),
+    ("ArenaRim", "M_PreviewReadablePurple"),
+    ("Sweeper_Low_Instance", "M_PreviewReadableOrange"),
+    ("Sweeper_Mid_Instance", "M_PreviewReadableYellow"),
+    ("Sweeper_High_Instance", "M_PreviewReadablePurple"),
 ]:
     actor = find_actor(label)
     component = actor.get_component_by_class(unreal.StaticMeshComponent)
